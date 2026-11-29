@@ -38,7 +38,7 @@ jobs:
         run: |
           @'
           from pathlib import Path
-          p = Path("compressai-src/setup.py")
+          p = Path("cai/setup.py")
           source = p.read_text(encoding="utf-8")
           start = source.index('    extra_compile_args = ["-std=c++17"]')
           end = source.index("    ext_modules.append(", start)
@@ -59,14 +59,14 @@ jobs:
           print("Patched MSVC compile flags in", p)
           '@ | Set-Content -Encoding utf8 patch_compressai.py
           python patch_compressai.py
-          Select-String -Path compressai-src/setup.py -Pattern "extra_compile_args|std:c\\+\\+17|O2"
+          Select-String -Path cai/setup.py -Pattern "extra_compile_args|std:c\\+\\+17|O2"
 
       - name: Build Windows wheel
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
           # Build from the package root so MSVC receives short, relative source paths.
-          Push-Location .\compressai-src
+          Push-Location .\cai
           python -m pip wheel --no-deps --no-build-isolation --wheel-dir ..\dist .
           Pop-Location
 
