@@ -13,6 +13,8 @@ jobs:
     steps:
       - name: Check out project
         uses: actions/checkout@v4
+        with:
+          path: s
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -29,7 +31,7 @@ jobs:
       - name: Fetch pinned CompressAI source
         shell: pwsh
         run: |
-          git clone --depth 1 --branch v1.2.4 --recurse-submodules https://github.com/InterDigitalInc/CompressAI.git compressai-src
+          git clone --depth 1 --branch v1.2.4 --recurse-submodules https://github.com/InterDigitalInc/CompressAI.git cai
 
       - name: Apply MSVC-compatible compiler flags
         shell: pwsh
