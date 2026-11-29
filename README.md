@@ -20,9 +20,9 @@ Then install the project dependencies:
 python -m pip install -r requirements-m2.txt
 \`\`\`
 
-CompressAI includes native C++ entropy-coder extensions. A source build on Windows needs the Visual C++ toolchain. The repository is adding a hosted Windows wheel-build workflow to avoid requiring that compiler on the developer machine; until a successful wheel artifact is available, do not assume that installing the Python package alone enables the learned codecs.
+CompressAI includes native C++ entropy-coder extensions. This repository now includes a GitHub Actions workflow that builds a Windows/Python 3.11 wheel on a hosted Windows runner. After the workflow succeeds, download its artifact named \`compressai-1.2.4-windows-cp311-torch2.2.2-cpu\`, then install the wheel into the active virtual environment with \`python -m pip install .\path\to\the\downloaded.whl\`. The workflow must pass its import smoke test before the wheel is considered usable.
 
-Verify the dependency before running:
+Verify the dependency:
 
 \`\`\`powershell
 python -c "import compressai; from compressai.zoo import image_models; print(compressai.__version__); print([m for m in ('bmshj2018-hyperprior','mbt2018-mean') if m in image_models])"
