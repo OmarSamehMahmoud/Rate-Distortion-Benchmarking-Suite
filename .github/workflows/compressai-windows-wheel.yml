@@ -38,12 +38,13 @@ jobs:
           from pathlib import Path
           p = Path("compressai-src/setup.py")
           source = p.read_text(encoding="utf-8")
-          old = '''    extra_compile_args = ["-std=c++17"]
-              if os.getenv("DEBUG_BUILD", None):
-                  extra_compile_args += ["-O0", "-g", "-UNDEBUG"]
-              else:
-                  extra_compile_args += ["-O3"]'''
-          new = '''    if os.name == "nt":
+          @'
+          from pathlib import Path
+          p = Path("compressai-src/setup.py")
+          source = p.read_text(encoding="utf-8")
+          start = source.index('    extra_compile_args = ["-std=c++17"]')
+          end = source.index("    ext_modules.append(", start)
+          patched = '''    if os.name == "nt":
                   extra_compile_args = ["/std:c++17", "/O2"]
                   if os.getenv("DEBUG_BUILD", None):
                       extra_compile_args = ["/std:c++17", "/Od", "/Zi", "/UNDEBUG"]
@@ -52,12 +53,14 @@ jobs:
                   if os.getenv("DEBUG_BUILD", None):
                       extra_compile_args += ["-O0", "-g", "-UNDEBUG"]
                   else:
-                      extra_compile_args += ["-O3"]'''
-          if source.count(old) != 1:
-              raise SystemExit("Expected CompressAI v1.2.4 compiler-flag block exactly once; source layout changed.")
-          p.write_text(source.replace(old, new), encoding="utf-8")
+                      extra_compile_args += ["-O3"]
+          '''
+          source = source[:start] + patched + source[end:]
+          p.write_text(source, encoding="utf-8")
           print("Patched MSVC compile flags in", p)
           '@ | Set-Content -Encoding utf8 patch_compressai.py
+          python patch_compressai.py
+          Select-String -Path compressai-src/setup.py -Pattern "extra_compile_args|std:c\\+\\+17|O2"
           python patch_compressai.py
           Select-String -Path compressai-src/setup.py -Pattern "extra_compile_args|std:c\\+\\+17|O2"
 
