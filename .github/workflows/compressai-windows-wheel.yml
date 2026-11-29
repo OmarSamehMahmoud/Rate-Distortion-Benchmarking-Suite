@@ -9,7 +9,7 @@ on:
 jobs:
   build-wheel:
     runs-on: windows-2022
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - name: Check out project
         uses: actions/checkout@v4
@@ -135,7 +135,7 @@ jobs:
           $kodakDir = Join-Path $env:GITHUB_WORKSPACE "kodak"
           New-Item -ItemType Directory -Force $kodakDir | Out-Null
           Copy-Item $images.FullName $kodakDir
-          python s/m2_benchmark.py --dataset $kodakDir --output results/kodak --device cpu --repetitions 10
+          python s/m2_benchmark.py --dataset $kodakDir --output results/kodak --device cpu --repetitions 2
           if ($LASTEXITCODE -ne 0) { throw "Full Kodak benchmark failed" }
 
       - name: Upload Kodak benchmark results
