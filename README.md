@@ -8,24 +8,20 @@ The M2 runner compares JPEG, JPEG 2000, WebP and AVIF (where the installed Pillo
 
 The current project environment is Python 3.11, CPU PyTorch 2.2.2 and NumPy 1.26.4. The NumPy 1.x pin avoids the binary-compatibility issue observed with older compiled packages under NumPy 2.x.
 
-Install the CPU PyTorch pair:
+Install CPU PyTorch and the benchmark dependencies:
 
 \`\`\`powershell
 python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.2.2 torchvision==0.17.2
-\`\`\`
-
-Then install the project dependencies:
-
-\`\`\`powershell
 python -m pip install -r requirements-m2.txt
 \`\`\`
 
-CompressAI includes native C++ entropy-coder extensions. This repository now includes a GitHub Actions workflow that builds a Windows/Python 3.11 wheel on a hosted Windows runner. After the workflow succeeds, download its artifact named \`compressai-1.2.4-windows-cp311-torch2.2.2-cpu\`, then install the wheel into the active virtual environment with \`python -m pip install .\path\to\the\downloaded.whl\`. The workflow must pass its import smoke test before the wheel is considered usable.
+CompressAI publishes wheels for Linux and macOS, while the project needs its native entropy-coder extensions on Windows. The workflow \`.github/workflows/compressai-windows-wheel.yml\` therefore builds the pinned CompressAI 1.2.4 source with MSVC-compatible C++17 flags on a hosted Windows runner. It then imports both native extensions and performs real pretrained \`compress()\`/\`decompress()\` round trips for both benchmark models before uploading the wheel.
 
-Verify the dependency:
+After the workflow succeeds, download the artifact named \`compressai-1.2.4-windows-cp311-torch2.2.2-cpu\`, then install it into the active virtual environment:
 
 \`\`\`powershell
-python -c "import compressai; from compressai.zoo import image_models; print(compressai.__version__); print([m for m in ('bmshj2018-hyperprior','mbt2018-mean') if m in image_models])"
+python -m pip install .\path\to\compressai-1.2.4-cp311-cp311-win_amd64.whl
+python -c "import compressai, compressai.ans, compressai._CXX; from compressai.zoo import image_models; print(compressai.__version__); print([m for m in ('bmshj2018-hyperprior','mbt2018-mean') if m in image_models])"
 \`\`\`
 
 ### Run the Kodak benchmark
