@@ -64,16 +64,22 @@ jobs:
       - name: Build Windows wheel
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force dist | Out-Null
-          # Build from the package root so MSVC receives short, relative source paths.
-          Push-Location .\cai
-          python -m pip wheel --no-deps --no-build-isolation --wheel-dir ..\dist .
+          $wheelDir = Join-Path $env:GITHUB_WORKSPACE "dist"
+          New-Item -ItemType Directory -Force $wheelDir | Out-Null
+          # Build from the package root and use an absolute artifact path.
+          Push-Location (Join-Path $env:GITHUB_WORKSPACE "cai")
+          python -m pip wheel --no-deps --no-build-isolation --wheel-dir $wheelDir .
+          if ($LASTEXITCODE -ne 0) { throw "CompressAI wheel build failed" }
           Pop-Location
+          Get-ChildItem $wheelDir
 
       - name: Install and verify native extensions
         shell: pwsh
         run: |
-          python -m pip install --no-deps dist/*.whl
+          $wheel = Get-ChildItem (Join-Path $env:GITHUB_WORKSPACE "dist") -Filter "*.whl" | Select-Object -First 1
+          if (-not $wheel) { throw "No CompressAI wheel found in dist" }
+          python -m pip install --no-deps $wheel.FullName
+          if ($LASTEXITCODE -ne 0) { throw "CompressAI wheel installation failed" }
           python -c "import compressai, compressai.ans, compressai._CXX; from compressai.zoo import image_models; required=('bmshj2018-hyperprior','mbt2018-mean'); missing=[m for m in required if m not in image_models]; print('CompressAI:', compressai.__version__); print('Models:', [m for m in required if m in image_models]); assert not missing, f'Missing models: {missing}'"
 
       - name: Run real pretrained codec round-trip smoke test
