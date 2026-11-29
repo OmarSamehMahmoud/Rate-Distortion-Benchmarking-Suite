@@ -1,9 +1,9 @@
-# Python 3.11 / Windows CPU baseline used by the project.
-# Install matching CPU PyTorch wheels first (see README.md).
+# Python 3.11 / Windows CPU benchmark dependencies.
+# CompressAI is intentionally installed separately from the prebuilt wheel
+# produced by .github/workflows/compressai-windows-wheel.yml.
 torch==2.2.2
 torchvision==0.17.2
 numpy==1.26.4
-compressai==1.2.4
 Pillow>=10.0,<12
 scipy>=1.11
 pybind11>=2.10
