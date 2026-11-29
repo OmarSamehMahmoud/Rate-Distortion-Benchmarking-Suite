@@ -1,0 +1,47 @@
+name: Build CompressAI wheel for Windows CPU
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/compressai-windows-wheel.yml"
+
+jobs:
+  build-wheel:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install CPU PyTorch and build prerequisites
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.2.2 torchvision==0.17.2
+          python -m pip install numpy==1.26.4 scipy pybind11
+
+      - name: Build CompressAI wheel
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          python -m pip wheel --no-deps --no-build-isolation --wheel-dir dist compressai==1.2.4
+
+      - name: Install and verify wheel
+        shell: pwsh
+        run: |
+          python -m pip install --no-deps dist/*.whl
+          python -c "import compressai; from compressai.zoo import image_models; required=('bmshj2018-hyperprior','mbt2018-mean'); missing=[m for m in required if m not in image_models]; print('CompressAI:', getattr(compressai,'__version__','unknown')); print('Models:', [m for m in required if m in image_models]); assert not missing, f'Missing models: {missing}'"
+
+      - name: Upload wheel artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: compressai-1.2.4-windows-cp311-torch2.2.2-cpu
+          path: dist/*.whl
+          if-no-files-found: error
+          retention-days: 30
