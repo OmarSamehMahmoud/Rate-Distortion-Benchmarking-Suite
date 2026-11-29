@@ -35,7 +35,7 @@ These values are retained as historical context. They are not bitrate-matched an
 
 The Kodak dataset has been downloaded locally and contains 24 images. A one-image invocation of the earlier runner wrote 36 CSV rows. However, the active Python 3.11 environment was subsequently checked and CompressAI was found to be absent. Therefore, the row count does not prove that learned-codec inference succeeded; those learned rows are unverified and are not used as performance results.
 
-The environment uses CPU PyTorch 2.2.2 and NumPy 1.26.4. The earlier NumPy 2.x binary-compatibility warning was resolved by pinning NumPy to 1.26.4. The remaining blocker is the native CompressAI entropy-coder extension on Windows. A hosted Windows wheel-build workflow is planned so that the developer does not need to install a local C++ compiler; the workflow must pass and its wheel must pass an import smoke test before learned-codec runs can be considered available.
+The environment uses CPU PyTorch 2.2.2 and NumPy 1.26.4. The earlier NumPy 2.x binary-compatibility warning was resolved by pinning NumPy to 1.26.4. The remaining blocker is the native CompressAI entropy-coder extension on Windows. A GitHub Actions workflow has now been added to build a Windows wheel on a hosted runner, avoiding the need for a local C++ compiler. The workflow has not yet been verified; its build and import smoke test must pass before learned-codec runs can be considered available.
 
 JPEG 2000 and AVIF support also depends on the installed Pillow build. Unsupported codecs are explicitly reported as unavailable rather than counted as measured results.
 
@@ -47,7 +47,7 @@ Codec quality parameters are not treated as equivalent. Final comparisons will b
 
 ## 6. Next steps — Weeks 7–9
 
-1. Complete and validate the Windows CompressAI wheel path, then verify the pretrained model zoo import.
+1. Run the hosted Windows CompressAI wheel workflow and verify the pretrained model zoo import.
 2. Run a single-image smoke test and inspect status counts, actual payload BPP and decoded images.
 3. Execute the full Kodak benchmark with available classical codecs and at least two pretrained learned models.
 4. Extend evaluation to Tecnick and CLIC validation, then aggregate results across datasets.
