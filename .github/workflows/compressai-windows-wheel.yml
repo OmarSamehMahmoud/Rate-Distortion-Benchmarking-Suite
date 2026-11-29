@@ -63,7 +63,10 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
-          python -m pip wheel --no-deps --no-build-isolation --wheel-dir dist .\compressai-src
+          # Build from the package root so MSVC receives short, relative source paths.
+          Push-Location .\compressai-src
+          python -m pip wheel --no-deps --no-build-isolation --wheel-dir ..\dist .
+          Pop-Location
 
       - name: Install and verify native extensions
         shell: pwsh
