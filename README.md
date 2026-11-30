@@ -22,7 +22,7 @@ The Windows workflow is configured to download and validate all three evaluation
 | Tecnick | 40 |
 | CLIC 2021 professional validation | 41 |
 
-Each dataset is benchmarked independently and uploaded as its own artifact. The expanded three-dataset run is **pending execution**; only the Kodak run linked above is currently verified. Start the updated workflow from the [GitHub Actions page](https://github.com/OmarSamehMahmoud/Rate-Distortion-Benchmarking-Suite/actions/workflows/compressai-windows-wheel.yml) using **Run workflow** on branch `m2-reliability-fixes`.
+Each dataset is benchmarked independently and uploaded as its own artifact. A post-run gate checks all expected rows (36 per image), requires `status=ok`, and requires measured BPP and PSNR. The hosted Windows job timeout is six hours. The expanded three-dataset run is **pending execution**; only the Kodak run linked above is currently verified. Start the updated workflow from the [GitHub Actions page](https://github.com/OmarSamehMahmoud/Rate-Distortion-Benchmarking-Suite/actions/workflows/compressai-windows-wheel.yml) using **Run workflow** on branch `m2-reliability-fixes`.
 
 The M2 runner compares JPEG, JPEG 2000, WebP and AVIF (where the installed Pillow build supports them) with pretrained CompressAI image models. Learned-codec bitrate is calculated from the actual entropy-coded byte strings returned by \`compress()\`, and reconstruction uses \`decompress()\`.
 
