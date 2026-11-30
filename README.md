@@ -2,6 +2,16 @@
 
 ## Milestone 2 benchmark
 
+## Verified Kodak run (2026-11-29)
+
+The hosted Windows CPU workflow completed the 24-image Kodak benchmark successfully: **864/864 rows have status `ok`** across JPEG, JPEG 2000, WebP, AVIF, `bmshj2018-hyperprior`, and `mbt2018-mean`. The run used Python 3.11.9, CPU PyTorch 2.2.2, CompressAI 1.2.4, and two measured repetitions after one warm-up.
+
+- [Workflow run and downloadable artifacts](https://github.com/OmarSamehMahmoud/Rate-Distortion-Benchmarking-Suite/actions/runs/46312415848)
+- [Updated M2 progress report](reports/m2_progress.md)
+
+CI timings are measurements from GitHub's hosted Windows runner, not from a developer laptop. The uploaded Kodak artifact contains per-image results, aggregate CSV/JSON, metadata, and the rate–distortion plot. For a higher-repeat local timing study, use `--repetitions 10` or higher.
+
+
 The M2 runner compares JPEG, JPEG 2000, WebP and AVIF (where the installed Pillow build supports them) with pretrained CompressAI image models. Learned-codec bitrate is calculated from the actual entropy-coded byte strings returned by \`compress()\`, and reconstruction uses \`decompress()\`.
 
 ### Windows CPU environment
