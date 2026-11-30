@@ -81,7 +81,7 @@ The Windows workflow has now been extended to download and validate the complete
 | Tecnick | 40 | Configured; pending execution |
 | CLIC 2021 professional validation | 41 | Configured; pending execution |
 
-Separate result artifacts are configured for each dataset. The expanded workflow commit is `c612267a46d8764a60b6fd5d7664f7efb211a7c5`. The updated workflow must be started from GitHub Actions on branch `m2-reliability-fixes`; no Tecnick or CLIC metrics are claimed until the run finishes and all per-image statuses are checked.
+Separate result artifacts are configured for each dataset. The workflow now also checks the exact expected per-image row count (36 rows per image) and rejects any non-`ok` row or missing BPP/PSNR value before treating a dataset as complete. The hosted job timeout is six hours. The expanded workflow commit is `c612267a46d8764a60b6fd5d7664f7efb211a7c5`. The updated workflow must be started from GitHub Actions on branch `m2-reliability-fixes`; no Tecnick or CLIC metrics are claimed until the run finishes and all per-image statuses are checked.
 
 ## 7. Reproducibility and next steps
 
