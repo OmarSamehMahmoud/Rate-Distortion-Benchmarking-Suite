@@ -71,7 +71,19 @@ The M1 report records the following measurements for Kodak `kodim01.png` (768 ×
 
 These values remain historical context only. They are not bitrate-matched and are not included in the M2 aggregate results.
 
-## 6. Reproducibility and next steps
+## 6. Expanded dataset workflow configuration
+
+The Windows workflow has now been extended to download and validate the complete evaluation sets before running each benchmark independently:
+
+| Dataset | Expected images | Execution status |
+|---|---:|---|
+| Kodak | 24 | Previously verified; expanded-workflow rerun pending |
+| Tecnick | 40 | Configured; pending execution |
+| CLIC 2021 professional validation | 41 | Configured; pending execution |
+
+Separate result artifacts are configured for each dataset. The expanded workflow commit is `c612267a46d8764a60b6fd5d7664f7efb211a7c5`. The updated workflow must be started from GitHub Actions on branch `m2-reliability-fixes`; no Tecnick or CLIC metrics are claimed until the run finishes and all per-image statuses are checked.
+
+## 7. Reproducibility and next steps
 
 1. Download the `compressai-1.2.4-windows-cp311-torch2.2.2-cpu` artifact from the workflow above and install it in the Python 3.11 virtual environment.
 2. Reproduce Kodak locally with `--repetitions 10` (or higher) and retain the generated CSV/JSON/plot outputs.
@@ -79,6 +91,6 @@ These values remain historical context only. They are not bitrate-matched and ar
 4. Compare codecs at matched measured BPP and report dataset-level variability, not only aggregate means.
 5. Keep hosted-runner timing and local-machine timing as separate experimental results.
 
-## 7. Summary
+## 8. Summary
 
 M2 has completed a full 24-image Kodak run with 864 successful measurements across four classical codecs and two pretrained learned models. The Windows native CompressAI build, real entropy-coded learned bitstreams, metrics, timing outputs and report artifacts are verified. Broader dataset coverage and controlled repeat timing remain outstanding.
