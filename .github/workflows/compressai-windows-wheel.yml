@@ -9,7 +9,7 @@ on:
 jobs:
   build-wheel:
     runs-on: windows-2022
-    timeout-minutes: 240
+    timeout-minutes: 360
     steps:
       - name: Check out project
         uses: actions/checkout@v4
@@ -151,6 +151,24 @@ jobs:
             Write-Host "Running $($item.Name): $($images.Count) images"
             python s/m2_benchmark.py --dataset $datasetDir --output "results/$($item.Name)" --device cpu --repetitions 2
             if ($LASTEXITCODE -ne 0) { throw "$($item.Name) benchmark failed" }
+            @'
+          import csv, sys
+          from pathlib import Path
+          name = sys.argv[1]
+          expected_images = int(sys.argv[2])
+          csv_path = Path("results") / name / "benchmark_results.csv"
+          with csv_path.open(encoding="utf-8-sig", newline="") as f:
+              rows = list(csv.DictReader(f))
+          expected_rows = expected_images * 36
+          if len(rows) != expected_rows:
+              raise SystemExit(f"{name}: expected {expected_rows} rows, got {len(rows)}")
+          bad = [r for r in rows if r.get("status") != "ok" or not r.get("bpp") or not r.get("psnr_db")]
+          if bad:
+              raise SystemExit(f"{name}: {len(bad)} invalid/unavailable rows; first={bad[0]}")
+          print(f"{name}: PASS — {len(rows)} rows, all successful")
+          '@ | Set-Content -Encoding utf8 validate_results.py
+            python validate_results.py $item.Name $item.Expected
+            if ($LASTEXITCODE -ne 0) { throw "$($item.Name) result validation failed" }
           }
 
       - name: Upload Kodak benchmark results
