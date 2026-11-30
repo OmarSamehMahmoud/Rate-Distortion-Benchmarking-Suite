@@ -5,54 +5,80 @@
 
 ## 1. Overview
 
-Milestone 2 advances the project from an initial feasibility baseline toward a reproducible comparison of classical image formats and pretrained learned image-compression models. The evaluation focuses on measured compressed payload size, reconstructed image quality and separate encoding/decoding performance.
+Milestone 2 extends the initial feasibility baseline into a reproducible comparison of classical image formats and pretrained learned image-compression models. The benchmark measures compressed payload size, reconstruction quality and separate encoding/decoding performance.
 
 ## 2. M2 implementation
 
-The benchmark runner now covers:
+The runner evaluates:
 
-- **Classical codecs:** JPEG, JPEG 2000, WebP and AVIF, subject to the codecs available in the local Pillow build.
-- **Learned codecs:** pretrained CompressAI image models, including \`bmshj2018-hyperprior\` and \`mbt2018-mean\`, using their real \`compress()\` and \`decompress()\` methods.
-- **Image handling:** RGB conversion, replicate padding to a multiple of 64 for learned models, and cropping decoded images to their original dimensions.
-- **Quality metrics:** PSNR, with MS-SSIM and LPIPS when the corresponding packages and image-size requirements are satisfied.
-- **Timing:** separate encode/decode timings, one excluded warm-up, and repeated measurements for both classical and learned codecs. Learned model loading is recorded separately.
-- **Artifacts:** per-image CSV, aggregate CSV/JSON, environment metadata and a PSNR rate–distortion plot.
+- **Classical codecs:** JPEG, JPEG 2000, WebP and AVIF.
+- **Learned codecs:** pretrained CompressAI `bmshj2018-hyperprior` and `mbt2018-mean`, using real `compress()` and `decompress()` calls.
+- **Image handling:** RGB conversion, replicate padding to a multiple of 64 for learned models, and cropping reconstructions to original dimensions.
+- **Quality metrics:** PSNR, MS-SSIM and LPIPS.
+- **Timing:** one excluded warm-up, repeated encode/decode measurements, and separate learned-model loading time.
+- **Outputs:** per-image CSV, aggregate CSV/JSON, environment metadata and a PSNR rate–distortion plot.
 
-Learned-codec BPP is calculated from the actual entropy-coded byte strings returned by CompressAI. It is payload-only and excludes any external container or file-header overhead.
+Learned-codec BPP is calculated from the actual entropy-coded byte strings returned by CompressAI. This is payload-only and excludes external container/header overhead.
 
-## 3. Historical M1 feasibility reference
+## 3. Verified Windows CPU build
 
-The M1 report records the following measurements for Kodak \`kodim01.png\` (768 × 512):
+A GitHub Actions Windows runner successfully built and installed CompressAI 1.2.4 for Python 3.11 / CPU PyTorch 2.2.2. The workflow imported its native extensions and completed real pretrained compression/decompression round trips for both learned models.
+
+A full Kodak benchmark then completed successfully on the hosted Windows CPU runner.
+
+- **Workflow:** [Windows CompressAI build and Kodak benchmark](https://github.com/OmarSamehMahmoud/Rate-Distortion-Benchmarking-Suite/actions/runs/46312415848)
+- **Commit:** `ec71de7e120fdd0ee1e910d3fd43f8e11f5b672c`
+- **Dataset:** Kodak, 24 images.
+- **Operating points:** six settings per codec/model.
+- **Rows:** 864 total; all 864 have status `ok`.
+- **Configuration:** Windows runner, Python 3.11.9, PyTorch 2.2.2+cpu, NumPy 1.26.4, Pillow 11.3.0, CompressAI 1.2.4, CPU-only, two measured repetitions after one warm-up.
+- **Artifacts:** `benchmark_results.csv`, `benchmark_summary.csv`, `benchmark_summary.json`, `run_metadata.json`, and `rate_distortion_psnr.png`. The verified Windows wheel is also uploaded by the workflow.
+
+## 4. Kodak results — verified M2 measurements
+
+Mean values across all 24 Kodak images:
+
+| Codec / operating point | Mean BPP | Mean PSNR (dB) | Encode (s) | Decode (s) |
+|---|---:|---:|---:|---:|
+| JPEG, quality 6 | 0.1642 | 24.70 | 0.00163 | 0.00196 |
+| JPEG 2000, ratio 50:1 | 0.4791 | 28.44 | 0.12907 | 0.01320 |
+| WebP, quality 6 | 0.2475 | 28.51 | 0.04694 | 0.00758 |
+| AVIF, quality 6 | 0.0719 | 25.63 | 0.04756 | 0.00684 |
+| bmshj2018-hyperprior, quality 4 | 0.4784 | 32.83 | 0.35266 | 0.42925 |
+| mbt2018-mean, quality 4 | 0.4606 | 32.94 | 0.37244 | 0.44903 |
+| bmshj2018-hyperprior, quality 6 | 0.9388 | 36.72 | 0.69046 | 0.76241 |
+| mbt2018-mean, quality 6 | 0.9144 | 36.88 | 0.73844 | 0.81341 |
+
+At approximately 0.46–0.48 BPP, the two learned models achieved about 32.8–32.9 dB mean PSNR on this Kodak run. JPEG 2000 at a similar measured bitrate reached about 28.4 dB. These are measured operating points, not a claim that codec quality parameters are equivalent.
+
+### Interpretation and caveats
+
+- The learned models provide higher measured PSNR at the listed near-matched bitrate, but their CPU encode/decode times are substantially longer than the classical codecs in this hosted-runner environment.
+- AVIF quality settings 1/2 and 4/5 produced identical aggregate BPP and quality in this run. This indicates quantization/encoder plateaus at these low quality values; those repeated operating points should not be interpreted as independent improvements.
+- The CI run used two repetitions to fit the hosted runner time limit. For a final timing study, rerun with more repetitions on a controlled machine and report the machine configuration.
+- Timings are from GitHub's hosted Windows runner. They are not predictions of performance on the user's laptop.
+- Learned BPP counts entropy-coded payload bytes and excludes external container/header overhead. Classical file BPP includes the encoded file bytes.
+- The rate–distortion comparison should be interpreted using measured BPP, not matching numeric quality settings.
+
+## 5. Historical M1 feasibility reference
+
+The M1 report records the following measurements for Kodak `kodim01.png` (768 × 512):
 
 | Codec / setting | BPP | PSNR |
 |---|---:|---:|
 | JPEG, quality 75 | 1.8817 | 32.40 dB |
 | bmshj2018-hyperprior, quality 3 | 0.5266 | 28.68 dB |
 
-These values are retained as historical context. They are not bitrate-matched and must not be presented as a fair quality comparison or as new M2 results.
+These values remain historical context only. They are not bitrate-matched and are not included in the M2 aggregate results.
 
-## 4. Execution status
+## 6. Reproducibility and next steps
 
-The Kodak dataset has been downloaded locally and contains 24 images. A one-image invocation of the earlier runner wrote 36 CSV rows. However, the active Python 3.11 environment was subsequently checked and CompressAI was found to be absent. Therefore, the row count does not prove that learned-codec inference succeeded; those learned rows are unverified and are not used as performance results.
-
-The environment uses CPU PyTorch 2.2.2 and NumPy 1.26.4. The earlier NumPy 2.x binary-compatibility warning was resolved by pinning NumPy to 1.26.4. The remaining blocker is the native CompressAI entropy-coder extension on Windows. A GitHub Actions workflow has now been added to build a Windows wheel on a hosted runner, avoiding the need for a local C++ compiler. The workflow has not yet been verified; its build and import smoke test must pass before learned-codec runs can be considered available.
-
-JPEG 2000 and AVIF support also depends on the installed Pillow build. Unsupported codecs are explicitly reported as unavailable rather than counted as measured results.
-
-## 5. Evaluation protocol
-
-For each image and operating point, the runner records payload bytes, BPP, PSNR, optional MS-SSIM/LPIPS, and separate encode/decode times. Both codec families use one untimed warm-up followed by the configured number of repetitions; reported timings are arithmetic means. Learned model loading is reported separately.
-
-Codec quality parameters are not treated as equivalent. Final comparisons will be made at similar measured BPP using rate–distortion curves. Missing metrics and unavailable codecs are documented rather than replaced with assumed values.
-
-## 6. Next steps — Weeks 7–9
-
-1. Run the hosted Windows CompressAI wheel workflow and verify the pretrained model zoo import.
-2. Run a single-image smoke test and inspect status counts, actual payload BPP and decoded images.
-3. Execute the full Kodak benchmark with available classical codecs and at least two pretrained learned models.
-4. Extend evaluation to Tecnick and CLIC validation, then aggregate results across datasets.
-5. Review rate–distortion curves, decode-time comparisons, limitations and reproducibility metadata for the final report.
+1. Download the `compressai-1.2.4-windows-cp311-torch2.2.2-cpu` artifact from the workflow above and install it in the Python 3.11 virtual environment.
+2. Reproduce Kodak locally with `--repetitions 10` (or higher) and retain the generated CSV/JSON/plot outputs.
+3. Extend the same verified pipeline to Tecnick and CLIC validation.
+4. Compare codecs at matched measured BPP and report dataset-level variability, not only aggregate means.
+5. Keep hosted-runner timing and local-machine timing as separate experimental results.
 
 ## 7. Summary
 
-The M2 runner now has a more consistent timing protocol, actual learned bitstream accounting, aggregate outputs and explicit failure reporting. The native Windows CompressAI build remains the key execution dependency. No new M2 performance numbers are claimed until that dependency is verified and a complete benchmark run finishes without codec errors.
+M2 has completed a full 24-image Kodak run with 864 successful measurements across four classical codecs and two pretrained learned models. The Windows native CompressAI build, real entropy-coded learned bitstreams, metrics, timing outputs and report artifacts are verified. Broader dataset coverage and controlled repeat timing remain outstanding.
