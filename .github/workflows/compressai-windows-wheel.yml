@@ -159,8 +159,8 @@ jobs:
             $datasets = @($allDatasets | Where-Object { $_.Name -eq $selectedName })
             if ($datasets.Count -ne 1) { throw "Unknown dataset selection: $selectedName" }
           } else {
-            # Keep push-triggered verification bounded; run CLIC separately via workflow_dispatch.
-            $datasets = @($allDatasets | Where-Object { $_.Name -in @("kodak", "tecnick") })
+            # Dedicated push-triggered run for CLIC 2021 validation after Kodak/Tecnick passed.
+            $datasets = @($allDatasets | Where-Object { $_.Name -eq "clic2021_valid" })
           }
           foreach ($item in $datasets) {
             $datasetDir = Join-Path $env:GITHUB_WORKSPACE "compression-eval-datasets/$($item.Name)"
