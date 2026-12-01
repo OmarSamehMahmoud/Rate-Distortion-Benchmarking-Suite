@@ -2,6 +2,16 @@ name: Build CompressAI wheel for Windows CPU
 
 on:
   workflow_dispatch:
+    inputs:
+      dataset:
+        description: "Select one dataset for an isolated benchmark run"
+        required: true
+        type: choice
+        options:
+          - clic2021_valid
+          - kodak
+          - tecnick
+        default: clic2021_valid
   push:
     paths:
       - ".github/workflows/compressai-windows-wheel.yml"
@@ -139,11 +149,19 @@ jobs:
           OMP_NUM_THREADS: "1"
           MKL_NUM_THREADS: "1"
         run: |
-          $datasets = @(
+          $allDatasets = @(
             @{ Name = "kodak"; Expected = 24 },
             @{ Name = "tecnick"; Expected = 40 },
             @{ Name = "clic2021_valid"; Expected = 41 }
           )
+          if ($env:GITHUB_EVENT_NAME -eq "workflow_dispatch") {
+            $selectedName = "${{ inputs.dataset }}"
+            $datasets = @($allDatasets | Where-Object { $_.Name -eq $selectedName })
+            if ($datasets.Count -ne 1) { throw "Unknown dataset selection: $selectedName" }
+          } else {
+            # Keep push-triggered verification bounded; run CLIC separately via workflow_dispatch.
+            $datasets = @($allDatasets | Where-Object { $_.Name -in @("kodak", "tecnick") })
+          }
           foreach ($item in $datasets) {
             $datasetDir = Join-Path $env:GITHUB_WORKSPACE "compression-eval-datasets/$($item.Name)"
             $images = Get-ChildItem $datasetDir -Recurse -File | Where-Object { $_.Extension.ToLowerInvariant() -in @(".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff", ".webp") }
