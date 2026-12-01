@@ -1,0 +1,225 @@
+name: Build CompressAI wheel for Windows CPU
+
+on:
+  workflow_dispatch:
+    inputs:
+      dataset:
+        description: "Select one dataset for an isolated benchmark run"
+        required: true
+        type: choice
+        options:
+          - clic2021_valid
+          - kodak
+          - tecnick
+        default: clic2021_valid
+  push:
+    paths:
+      - ".github/workflows/compressai-windows-wheel.yml"
+
+jobs:
+  build-wheel:
+    runs-on: windows-2022
+    timeout-minutes: 360
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v4
+        with:
+          path: s
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install CPU PyTorch and build prerequisites
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.2.2 torchvision==0.17.2
+          python -m pip install numpy==1.26.4 scipy pybind11
+
+      - name: Fetch pinned CompressAI source
+        shell: pwsh
+        run: |
+          git clone --depth 1 --branch v1.2.4 --recurse-submodules https://github.com/InterDigitalInc/CompressAI.git cai
+
+      - name: Apply MSVC-compatible compiler flags
+        shell: pwsh
+        run: |
+          @'
+          from pathlib import Path
+          p = Path("cai/setup.py")
+          source = p.read_text(encoding="utf-8")
+          start = source.index('    extra_compile_args = ["-std=c++17"]')
+          end = source.index("    ext_modules.append(", start)
+          patched = (
+              '    if os.name == "nt":\n'
+              '        extra_compile_args = ["/std:c++17", "/O2"]\n'
+              '        if os.getenv("DEBUG_BUILD", None):\n'
+              '            extra_compile_args = ["/std:c++17", "/Od", "/Zi", "/UNDEBUG"]\n'
+              '    else:\n'
+              '        extra_compile_args = ["-std=c++17"]\n'
+              '        if os.getenv("DEBUG_BUILD", None):\n'
+              '            extra_compile_args += ["-O0", "-g", "-UNDEBUG"]\n'
+              '        else:\n'
+              '            extra_compile_args += ["-O3"]\n'
+          )
+          source = source[:start] + patched + source[end:]
+          p.write_text(source, encoding="utf-8")
+          print("Patched MSVC compile flags in", p)
+          '@ | Set-Content -Encoding utf8 patch_compressai.py
+          python patch_compressai.py
+          Select-String -Path cai/setup.py -Pattern "extra_compile_args|std:c\\+\\+17|O2"
+
+      - name: Build Windows wheel
+        shell: pwsh
+        run: |
+          $wheelDir = Join-Path $env:GITHUB_WORKSPACE "dist"
+          New-Item -ItemType Directory -Force $wheelDir | Out-Null
+          # Build from the package root and use an absolute artifact path.
+          Push-Location (Join-Path $env:GITHUB_WORKSPACE "cai")
+          python -m pip wheel --no-deps --no-build-isolation --wheel-dir $wheelDir .
+          if ($LASTEXITCODE -ne 0) { throw "CompressAI wheel build failed" }
+          Pop-Location
+          Get-ChildItem $wheelDir
+
+      - name: Install and verify native extensions
+        shell: pwsh
+        run: |
+          $wheel = Get-ChildItem (Join-Path $env:GITHUB_WORKSPACE "dist") -Filter "*.whl" | Select-Object -First 1
+          if (-not $wheel) { throw "No CompressAI wheel found in dist" }
+          python -m pip install --no-deps $wheel.FullName
+          if ($LASTEXITCODE -ne 0) { throw "CompressAI wheel installation failed" }
+          python -c "import compressai, compressai.ans, compressai._CXX; from compressai.zoo import image_models; required=('bmshj2018-hyperprior','mbt2018-mean'); missing=[m for m in required if m not in image_models]; print('CompressAI:', compressai.__version__); print('Models:', [m for m in required if m in image_models]); assert not missing, f'Missing models: {missing}'"
+
+      - name: Run real pretrained codec round-trip smoke test
+        shell: pwsh
+        run: |
+          @'
+          import torch
+          from compressai.zoo import image_models
+          torch.set_num_threads(1)
+          x = torch.rand(1, 3, 64, 64)
+          for name in ("bmshj2018-hyperprior", "mbt2018-mean"):
+              model = image_models[name](quality=1, pretrained=True).cpu().eval()
+              with torch.inference_mode():
+                  encoded = model.compress(x)
+                  decoded = model.decompress(encoded["strings"], encoded["shape"])["x_hat"]
+              assert decoded.shape == x.shape, (name, decoded.shape)
+              nbytes = sum(len(s) for group in encoded["strings"] for s in group)
+              assert nbytes > 0, (name, nbytes)
+              print(f"{name}: compress/decompress OK; payload={nbytes} bytes")
+          '@ | Set-Content -Encoding utf8 smoke_test.py
+          python smoke_test.py
+
+      - name: Install benchmark dependencies
+        shell: pwsh
+        run: |
+          python -m pip install "Pillow>=10,<12" "scipy>=1.11" "pybind11>=2.10" "pytorch-msssim>=1.0" "lpips>=0.1.4" "matplotlib>=3.7" "huggingface_hub>=0.25"
+
+      - name: Download Kodak, Tecnick and CLIC validation datasets
+        shell: pwsh
+        run: |
+          @'
+          from pathlib import Path
+          from huggingface_hub import snapshot_download
+
+          root = Path("compression-eval-datasets")
+          path = snapshot_download(
+              repo_id="SCU-VIP-Lab/compression-eval-datasets",
+              repo_type="dataset",
+              allow_patterns=["kodak/**", "tecnick/**", "clic2021_valid/**"],
+              local_dir=root,
+          )
+          print("Dataset snapshot:", path)
+          extensions = {".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff", ".webp"}
+          for folder, expected in (("kodak", 24), ("tecnick", 40), ("clic2021_valid", 41)):
+              directory = root / folder
+              images = [p for p in directory.rglob("*") if p.is_file() and p.suffix.lower() in extensions]
+              print(f"{folder}: {len(images)} supported images (expected {expected})")
+              if len(images) != expected:
+                  raise SystemExit(f"{folder}: expected {expected} images, found {len(images)}")
+          '@ | Set-Content -Encoding utf8 download_datasets.py
+          python download_datasets.py
+          if ($LASTEXITCODE -ne 0) { throw "Evaluation dataset download or integrity check failed" }
+
+      - name: Run full Kodak, Tecnick and CLIC M2 benchmarks
+        shell: pwsh
+        env:
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+        run: |
+          $allDatasets = @(
+            @{ Name = "kodak"; Expected = 24 },
+            @{ Name = "tecnick"; Expected = 40 },
+            @{ Name = "clic2021_valid"; Expected = 41 }
+          )
+          if ($env:GITHUB_EVENT_NAME -eq "workflow_dispatch") {
+            $selectedName = "${{ inputs.dataset }}"
+            $datasets = @($allDatasets | Where-Object { $_.Name -eq $selectedName })
+            if ($datasets.Count -ne 1) { throw "Unknown dataset selection: $selectedName" }
+          } else {
+            # Dedicated push-triggered run for CLIC 2021 validation after Kodak/Tecnick passed.
+            $datasets = @($allDatasets | Where-Object { $_.Name -eq "clic2021_valid" })
+          }
+          foreach ($item in $datasets) {
+            $datasetDir = Join-Path $env:GITHUB_WORKSPACE "compression-eval-datasets/$($item.Name)"
+            $images = Get-ChildItem $datasetDir -Recurse -File | Where-Object { $_.Extension.ToLowerInvariant() -in @(".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff", ".webp") }
+            if ($images.Count -ne $item.Expected) { throw "$($item.Name): expected $($item.Expected) images, found $($images.Count)" }
+            Write-Host "Running $($item.Name): $($images.Count) images"
+            python s/m2_benchmark.py --dataset $datasetDir --output "results/$($item.Name)" --device cpu --repetitions 2
+            if ($LASTEXITCODE -ne 0) { throw "$($item.Name) benchmark failed" }
+            @'
+          import csv, sys
+          from pathlib import Path
+          name = sys.argv[1]
+          expected_images = int(sys.argv[2])
+          csv_path = Path("results") / name / "benchmark_results.csv"
+          with csv_path.open(encoding="utf-8-sig", newline="") as f:
+              rows = list(csv.DictReader(f))
+          expected_rows = expected_images * 36
+          if len(rows) != expected_rows:
+              raise SystemExit(f"{name}: expected {expected_rows} rows, got {len(rows)}")
+          bad = [r for r in rows if r.get("status") != "ok" or not r.get("bpp") or not r.get("psnr_db")]
+          if bad:
+              raise SystemExit(f"{name}: {len(bad)} invalid/unavailable rows; first={bad[0]}")
+          print(f"{name}: PASS — {len(rows)} rows, all successful")
+          '@ | Set-Content -Encoding utf8 validate_results.py
+            python validate_results.py $item.Name $item.Expected
+            if ($LASTEXITCODE -ne 0) { throw "$($item.Name) result validation failed" }
+          }
+
+      - name: Upload Kodak benchmark results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e30-m2-kodak-benchmark
+          path: results/kodak/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Upload Tecnick benchmark results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e30-m2-tecnick-benchmark
+          path: results/tecnick/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Upload CLIC validation benchmark results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e30-m2-clic2021-validation-benchmark
+          path: results/clic2021_valid/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Upload verified wheel
+        uses: actions/upload-artifact@v4
+        with:
+          name: compressai-1.2.4-windows-cp311-torch2.2.2-cpu
+          path: dist/*.whl
+          if-no-files-found: error
+          retention-days: 30
