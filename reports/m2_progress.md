@@ -71,26 +71,31 @@ The M1 report records the following measurements for Kodak `kodim01.png` (768 ×
 
 These values remain historical context only. They are not bitrate-matched and are not included in the M2 aggregate results.
 
-## 6. Expanded dataset workflow configuration
+## 6. Expanded dataset results and CLIC follow-up
 
-The Windows workflow has now been extended to download and validate the complete evaluation sets before running each benchmark independently:
+The expanded Windows CPU run ([workflow run 46494218504](https://github.com/OmarSamehMahmoud/Rate-Distortion-Benchmarking-Suite/actions/runs/46494218504), commit `ec3f358c19a71d4952d5164ffb94ed78b68dc811`) successfully completed and uploaded Kodak and Tecnick before the six-hour job limit was reached during CLIC processing.
 
-| Dataset | Expected images | Execution status |
-|---|---:|---|
-| Kodak | 24 | Previously verified; expanded-workflow rerun pending |
-| Tecnick | 40 | Configured; pending execution |
-| CLIC 2021 professional validation | 41 | Configured; pending execution |
+| Dataset | Images | Expected rows | Verified rows | Status |
+|---|---:|---:|---:|---|
+| Kodak | 24 | 864 | 864 / 864 | PASS |
+| Tecnick | 40 | 1,440 | 1,440 / 1,440 | PASS |
+| CLIC 2021 professional validation | 41 | 1,476 | No complete artifact | INCOMPLETE — rerun separately |
 
-Separate result artifacts are configured for each dataset. The workflow now also checks the exact expected per-image row count (36 rows per image) and rejects any non-`ok` row or missing BPP/PSNR value before treating a dataset as complete. The hosted job timeout is six hours. The expanded workflow commit is `c612267a46d8764a60b6fd5d7664f7efb211a7c5`. The updated workflow must be started from GitHub Actions on branch `m2-reliability-fixes`; no Tecnick or CLIC metrics are claimed until the run finishes and all per-image statuses are checked.
+For both completed datasets, all 36 operating-point rows per image have `status=ok`, with BPP and PSNR present. The Kodak artifact contains 864 successful rows and the Tecnick artifact contains 1,440 successful rows. CLIC was interrupted by the six-hour workflow limit while processing the dataset; its artifact directory was empty, so no CLIC measurements are reported.
+
+- [Kodak artifact](https://github.com/OmarSamehMahmoud/Rate-Distortion-Benchmarking-Suite/actions/runs/46494218504/artifacts/15442170186)
+- [Tecnick artifact](https://github.com/OmarSamehMahmoud/Rate-Distortion-Benchmarking-Suite/actions/runs/46494218504/artifacts/15441572390)
+
+The workflow has been changed so push-triggered verification runs Kodak and Tecnick, while a manual workflow dispatch can select exactly one dataset. Run the CLIC validation selection separately from the [GitHub Actions workflow page](https://github.com/OmarSamehMahmoud/Rate-Distortion-Benchmarking-Suite/actions/workflows/compressai-windows-wheel.yml) on branch `m2-reliability-fixes`. The per-dataset validation gate still requires exactly 36 successful rows per image and non-empty BPP/PSNR fields before a dataset is accepted.
 
 ## 7. Reproducibility and next steps
 
-1. Download the `compressai-1.2.4-windows-cp311-torch2.2.2-cpu` artifact from the workflow above and install it in the Python 3.11 virtual environment.
-2. Reproduce Kodak locally with `--repetitions 10` (or higher) and retain the generated CSV/JSON/plot outputs.
-3. Extend the same verified pipeline to Tecnick and CLIC validation.
+1. Download the verified Windows CompressAI wheel and install it in the Python 3.11 virtual environment.
+2. Run the isolated CLIC 2021 validation benchmark and verify all 1,476 expected rows.
+3. Reproduce selected datasets locally with `--repetitions 10` (or higher) for a controlled timing study.
 4. Compare codecs at matched measured BPP and report dataset-level variability, not only aggregate means.
 5. Keep hosted-runner timing and local-machine timing as separate experimental results.
 
 ## 8. Summary
 
-M2 has completed a full 24-image Kodak run with 864 successful measurements across four classical codecs and two pretrained learned models. The Windows native CompressAI build, real entropy-coded learned bitstreams, metrics, timing outputs and report artifacts are verified. Broader dataset coverage and controlled repeat timing remain outstanding.
+M2 has completed full Kodak (24 images; 864/864 successful rows) and Tecnick (40 images; 1,440/1,440 successful rows) Windows CPU benchmarks across four classical codecs and two pretrained learned models. The native CompressAI build and real entropy-coded learned bitstreams are verified. CLIC 2021 validation remains incomplete because the combined six-hour job limit was reached; it is now configured for an isolated run. Controlled repeat timing remains outstanding.
