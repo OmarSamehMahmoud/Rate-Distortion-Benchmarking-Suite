@@ -1,0 +1,27 @@
+{
+  "python": "3.11.9",
+  "platform": "Windows-10-10.0.26200-SP0",
+  "torch": "2.2.2+cpu",
+  "device": "cpu",
+  "image_count": 1,
+  "qualities": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "classical": [
+    "JPEG",
+    "JPEG2000",
+    "WEBP",
+    "AVIF"
+  ],
+  "models": [
+    "bmshj2018-hyperprior",
+    "mbt2018-mean"
+  ],
+  "repetitions": 10,
+  "timing": "learned warm-up excluded; learned repetitions averaged; classical single-pass"
+}

@@ -1,0 +1,1078 @@
+% =====================================================================
+%  E30 -- Rate-Distortion Benchmarking Suite (Milestone 2 report)
+%  Overleaf-ready: compile with pdfLaTeX.
+%  Upload main.tex together with the folder build/ (generated tables and
+%  pgfplots fragments produced by report/analysis/analyze_clic.py).
+% =====================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage[hidelinks]{hyperref}
+
+\captionsetup{font=small,labelfont=bf,skip=4pt}
+\setlist{itemsep=2pt,topsep=3pt,parsep=0pt}
+\setlength{\parskip}{0.35em}
+\setlength{\parindent}{0pt}
+\renewcommand{\arraystretch}{1.08}
+
+\newcommand{\codec}[1]{\texttt{#1}}
+\newcommand{\bmshj}{\texttt{bmshj2018-hyperprior}}
+\newcommand{\mbt}{\texttt{mbt2018-mean}}
+\newcommand{\jtwok}{JPEG\,2000}
+
+\title{\textbf{Rate--Distortion Benchmarking Suite:\\ Classical versus Learned Image Codecs}\\[0.4em]
+\large Project E30 --- Milestone 2: Implementation and Preliminary Results}
+\author{Omar Sameh Mahmoud (2501751) \and David John Dawoud (2601189) \and Abdelrahman Refaat Saeed (2400004)}
+\date{Digital Image Processing $\cdot$ December 2026}
+
+\begin{document}
+
+\begin{titlepage}
+\centering
+\vspace*{1.5cm}
+{\Large\textsc{Digital Image Processing}\par}
+\vspace{0.4cm}
+{\large Project E30 --- Rate--Distortion Benchmarking Suite\par}
+\vspace{1.6cm}
+{\Huge\bfseries Classical versus Learned\\[0.35em] Image Codecs\par}
+\vspace{0.8cm}
+{\Large Milestone 2 Report\par}
+\vspace{0.35cm}
+{\large Implementation, verification and preliminary results\par}
+\vspace{2.0cm}
+{\large
+\begin{tabular}{@{}r@{\hspace{1.2em}}l@{}}
+\textbf{Omar Sameh Mahmoud} & Dataset and Baseline Pipeline\\
+ & ID 2501751\\[0.6em]
+\textbf{David John Dawoud} & Model and Algorithm Integration\\
+ & ID 2601189\\[0.6em]
+\textbf{Abdelrahman Refaat Saeed} & Evaluation and Protocol Design\\
+ & ID 2400004\\
+\end{tabular}\par}
+\vfill
+{\small
+Benchmark repository: \url{https://github.com/OmarSamehMahmoud/Rate-Distortion-Benchmarking-Suite}\\[0.4em]
+Primary evidence: CLIC 2021 professional-validation run (41 images, 1\,476 operating-point rows),
+workflow run \texttt{46642782116}, commit \texttt{eaca65c}.\\
+All tables and figures in this report are generated from the per-image CSV files by
+\texttt{report/analysis/analyze\_clic.py}.}
+\vspace{1.0cm}
+\end{titlepage}
+
+\begin{abstract}
+\noindent
+Milestone 2 turns the feasibility pilot reported in Milestone 1 into a working, reproducible
+benchmark that compares classical image codecs (JPEG, JPEG\,2000, WebP and AVIF) with two
+pretrained learned image codecs from CompressAI (\bmshj{} and \mbt) on identical image
+pipelines. Each of 41 images of the CLIC 2021 professional validation set is encoded with
+six operating points per codec family, giving 36 measurements per image and 1\,476 validated
+rows in total (all with status \texttt{ok}). For every row we record the measured bitrate in
+bits per pixel (bpp), PSNR, MS-SSIM, LPIPS and separate encoding and decoding times.
+At the near-common bitrate of about $0.48$~bpp, the learned codecs reach
+$35.65$~dB (\bmshj) and $35.97$~dB (\mbt) mean PSNR against $31.99$~dB for
+\jtwok{} at $0.4797$~bpp, a gain of $3.66$~dB and $3.98$~dB respectively, obtained on
+35 of the 41 images. The same gain direction and magnitude ($+4.4$~dB, $+4.5$~dB) is
+reproduced on the 24 Kodak images. The classical encoder grids, however, do not cover the
+same bitrate band: JPEG, WebP and AVIF quality levels 1--6 only reach
+$0.08$--$0.13$, $0.13$--$0.19$ and $0.05$--$0.07$~bpp, and AVIF returns only four distinct
+operating points because two quality pairs collapse to identical payloads. We therefore
+report matched-bitrate comparisons by logarithmic interpolation and \emph{also} report the
+achieved-bitrate mismatch, following the $\pm 1\%$ matching rule of the Milestone 1 protocol.
+CPU encoding of the learned models is 390$\times$ and 832$\times$ slower than JPEG
+(decoding 743$\times$ and 1\,461$\times$), which quantifies the rate--distortion--complexity
+trade-off rather than a rate--distortion win alone. Because the learned codecs allocate bits
+adaptively ($0.13$--$1.35$~bpp at the fixed quality index $q=5$), each of the six images
+where they lose to \jtwok{} is one on which their own rate falls below $0.21$~bpp, i.e.\ below
+$43\%$ of the reference rate; no image at or above that rate loses. We treat this as
+evidence that fixed-quality-index comparisons are not sufficient and make per-image rate
+matching a Milestone 3 requirement.
+
+\vspace{0.6em}
+\noindent\textbf{Keywords:} image compression, rate--distortion, learned image codecs,
+CompressAI, JPEG\,2000, WebP, AVIF, PSNR, MS-SSIM, LPIPS, benchmarking reproducibility.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+
+\section{Introduction}
+
+\subsection{Problem statement}
+Image compression reduces the number of bits required to store or transmit an image while
+preserving as much visual information as possible. Classical codecs (JPEG, JPEG\,2000, WebP,
+AVIF) are controlled by a quality factor or a target rate, whereas learned image codecs (LIC)
+are neural networks whose operating points are model-specific quality indices. Comparing such
+families by matching quality-parameter numbers is meaningless: the same number denotes
+different quantisers, different bitrates and different reconstruction quality. A defensible
+comparison must therefore be made \emph{at matched (or nearest-achievable) measured bitrate}
+and must report both reconstruction quality and computational cost.
+
+The project addresses this with one harness that encodes every image with every codec family,
+measures the payload size, computes several quality metrics against the original, and records
+encoding and decoding time. Milestone 1 (M1) \cite{m1} proposed the pipeline, reviewed the
+literature and demonstrated feasibility on a single Kodak image. Milestone 2 (M2), reported here, implements
+the complete harness, verifies it on three datasets and produces the first full
+rate--distortion (RD) results.
+
+\subsection{From the M1 pilot to the M2 benchmark}
+The M1 pilot established only that the toolchain runs: JPEG at quality 75 on
+\texttt{kodim01.png} gave $1.8817$~bpp at $32.40$~dB, and \bmshj{} at quality 3 gave
+$0.5266$~bpp at $28.68$~dB. Those two points are neither rate-matched nor representative, and
+M1 explicitly listed the open items that M2 had to close:
+
+\begin{itemize}
+  \item complete dataset ingestion and classical-codec integration (JPEG, JPEG\,2000, WebP, AVIF);
+  \item integration and correctness testing of the planned learned codecs, using real
+        entropy-coded bitstreams rather than estimated rates;
+  \item implementation and validation of bitrate matching plus the evaluation metrics
+        (PSNR, MS-SSIM, LPIPS, timing).
+\end{itemize}
+
+All three are addressed in this milestone, and the resulting measurements reveal a fourth,
+methodological issue that M1 could not have anticipated from a single image: the classical
+quality grids shipped by the encoder libraries do not cover the same bitrate band as the
+learned models, and the learned models allocate bits very differently from image to image.
+Both effects are quantified in Section~\ref{sec:results}.
+
+\subsection{Contributions of this milestone}
+\begin{enumerate}
+  \item A single-file runner (\texttt{m2\_benchmark.py}) that encodes 41 CLIC images with
+        6 codec families and 6 operating points each, storing 1\,476 per-image rows with
+        bitrate, PSNR, MS-SSIM, LPIPS and separate encode/decode timings.
+  \item A verified Windows/CPU build of CompressAI 1.2.4 (native entropy-coder extensions
+        compiled on a hosted runner) so that learned bitrate is measured from real
+        \texttt{compress()} byte strings, not from model-internal rate estimates.
+  \item A validation gate that rejects a run unless every expected row exists with
+        \texttt{status=ok} and non-empty bpp/PSNR, applied to Kodak (864 rows),
+        Tecnick (1\,440 rows) and CLIC (1\,476 rows): 3\,780/3\,780 rows verified.
+  \item A reproducible analysis layer (\texttt{report/analysis/analyze\_clic.py}) that derives
+        aggregate statistics, per-image variability, matched-bitrate interpolation and every
+        table and figure in this report directly from the CSV, so no number is transcribed by hand.
+  \item Quantitative findings for the $0.06$--$0.70$~bpp band, including a $+3.66$~dB
+        (\bmshj) and $+3.98$~dB (\mbt) PSNR gain over \jtwok{} at $\approx 0.48$~bpp, the
+        $390$--$832\times$ CPU encoding cost of the learned models, and the bitrate-coverage
+        gaps of the classical grids.
+\end{enumerate}
+
+\section{Related work}
+Ballé et al. introduced end-to-end variational image compression with a scale hyperprior
+\cite{balle2018}, which is the architecture family of \bmshj. Minnen et al. extended the
+hierarchical prior with a joint autoregressive model and with mean-scale hyperpriors
+\cite{minnen2018}, the family of \mbt. CompressAI \cite{begaint2020} packages these models with
+pretrained weights and the entropy-coding primitives required for real bitstreams, and is the
+implementation used here. LPIPS \cite{zhang2018} supplies a deep-feature perceptual distance
+that complements PSNR, while MS-SSIM \cite{wang2003} provides a multi-scale structural measure.
+
+Recent work stresses that quality alone is insufficient: Minnen and Johnston analyse the
+rate--distortion--computation frontier \cite{minnen2023} and show that runtime must be reported
+next to RD points, and the CompressAI evaluation platform \cite{begaint2020} was explicitly
+designed to make such multi-codec comparisons reproducible. For the classical side we compare
+against the JPEG\,2000 standard \cite{taubman2002}, WebP \cite{webp} and AVIF \cite{avif}, all
+driven through the same Pillow interface so that the measurement code is identical for every
+family. The evaluation set is the professional validation split of the CLIC 2021 challenge
+\cite{clic2021}, and the cross-dataset check uses the 24 Kodak photographs \cite{kodak} that are
+the de-facto standard in the learned-compression literature.
+
+\section{Project context and milestone plan}
+
+\subsection{Team responsibilities}
+The M2 task allocation of the M1 report \cite{m1} is preserved: dataset ingestion and classical
+codec integration, learned-model integration, and evaluation protocol and metrics; the progress
+record \cite{m2progress} documents the intermediate state of the three work packages.
+Table~\ref{tab:milestones} recalls the plan and marks the M2 status.
+
+\begin{table}[H]
+\centering
+\caption{Milestone plan and M2 status.}
+\label{tab:milestones}
+\footnotesize
+\begin{tabular}{@{}p{1.55cm}p{4.45cm}p{4.45cm}p{4.45cm}@{}}
+\toprule
+Milestone & Student A (datasets/baseline) & Student B (models) & Student C (evaluation)\\
+\midrule
+M1 (week 3) & Dataset pipeline, classical baselines, integrity checks & CompressAI setup, model instantiation & Bitrate-matching design, metrics, timing protocol\\
+M2 (week 6) & \textbf{Complete ingestion; JPEG, JPEG\,2000, WebP and AVIF integrated} & \textbf{Both learned models integrated, bitstream-verified} & \textbf{Matching, metrics and timing implemented and validated}\\
+M3 (week 9) & Final dataset and classical experiments; output verification & Learned-codec experiments; integration issues & Aggregate results, comparisons, final evaluation\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Datasets}
+Three datasets are supported by the same runner and all three runs passed the validation gate
+(Table~\ref{tab:datasets}). This report analyses the CLIC 2021 professional validation set in
+detail because it is the largest and most diverse, and uses Kodak as an independent
+consistency check (Section~\ref{sec:kodak}).
+
+\begin{table}[H]
+\centering
+\caption{Dataset coverage and verification status. Each image contributes 36 rows (6 codec families $\times$ 6 operating points).}
+\label{tab:datasets}
+\small
+\begin{tabular}{@{}lrrrl@{}}
+\toprule
+Dataset & Images & Expected rows & Verified rows & Status\\
+\midrule
+Kodak ($768\times512$ / $512\times768$) & 24 & 864 & 864 & PASS\\
+Tecnick & 40 & 1\,440 & 1\,440 & PASS\\
+CLIC 2021 professional validation & 41 & 1\,476 & 1\,476 & PASS\\
+\midrule
+Total & 105 & 3\,780 & 3\,780 & PASS\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The CLIC subset contains 41 PNG images totalling 91.45 megapixels (mean 2.23~Mpx, smallest
+$512\times384$, largest $2048\times1370$). Twenty-eight distinct resolutions occur, and the most
+frequent one, $2048\times1365$, is shared by 12 images. Two authors contributed two images each,
+which is why the inventory in Appendix~\ref{app:inventory} lists the CLIC image identifier next
+to the author name. All images are converted to RGB before encoding and every metric is computed
+on the full-resolution reconstruction. The same runner ingests Kodak ($0.39$~Mpx) and Tecnick
+(40 images) without a code path change, which is what makes the cross-dataset check of
+Section~\ref{sec:kodak} possible; the Tecnick analysis itself is M3 work.
+
+\section{Benchmark design and implementation}
+\label{sec:method}
+
+\subsection{Pipeline}
+The whole experiment is one script, \texttt{m2\_benchmark.py} (230 lines), run as
+\begin{center}
+\small\texttt{python m2\_benchmark.py --dataset <dir> --output <dir> --repetitions 2}
+\end{center}
+with the default codec list and qualities $1,\dots,6$. For each image the runner
+(1) loads the file and converts it to RGB; (2) probes each classical codec once on a
+$16\times16$ image and records it as \texttt{unavailable} instead of failing if the Pillow
+build lacks that plugin; (3) loops over classical codecs and quality levels; (4) loops over
+the two learned models and quality levels; and (5) writes one CSV row per (image, codec,
+setting) with \texttt{status} in \{\texttt{ok}, \texttt{error}, \texttt{unavailable}\}, the
+measured payload, timings and metrics. A missing CompressAI installation raises a fatal error
+instead of silently producing error rows, so a missing dependency can never be mistaken for a
+scientific result. Aggregate CSV/JSON files, environment metadata and a matplotlib RD plot are
+written next to the raw table.
+
+Learned models require input dimensions divisible by 64: images are edge-padded before
+encoding and the reconstruction is cropped back to the original size before any metric is
+computed, so padding never inflates PSNR. Bitrate is always computed from the original
+$W\times H$:
+\begin{equation}
+\text{bpp} = \frac{8 \cdot |\text{payload}|}{W \cdot H}.
+\end{equation}
+
+\subsection{Codec families and operating points}
+Six operating points per family are used, giving 36 rows per image. Table~\ref{tab:grid}
+summarises the parameterisation and the achieved ranges; the mapping is deliberately
+\emph{not} a matched mapping, because the classical grids cannot be tuned to a requested
+bitrate in this harness.
+
+\begin{table}[H]
+\centering
+\caption{Operating-point parameterisation and measured coverage on the 41 CLIC images.
+``Distinct'' counts operating points after merging pairs whose mean rates differ by less than
+$0.2\%$ in $\log$-space, i.e. the byte-identical AVIF 1/2 and 4/5 pairs and the near-identical
+JPEG 1/2 step.}
+\label{tab:grid}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrlll@{}}
+\toprule
+Codec & Settings & Distinct & bpp range & PSNR range (dB) & MS-SSIM range\\
+\midrule
+\input{build/tab_ranges.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent
+The parameterisations are:
+\begin{itemize}
+  \item \textbf{JPEG} --- Pillow \texttt{quality}$=q$, \texttt{optimize=True}, $q\in\{1,\dots,6\}$.
+        These are very aggressive settings: $q=1$ already yields $0.0759$~bpp
+        ($22.5$~dB) on average, and the whole grid stays below $0.14$~bpp. Quality 1 and 2
+        differ by only $0.07\%$ in rate and $0.001$~dB in PSNR, i.e.\ an effective plateau, so
+        JPEG contributes five effective points out of six (Table~\ref{tab:grid}).
+  \item \textbf{JPEG\,2000} --- rate control instead of a quality factor:
+        \texttt{quality\_mode="rates"} with \texttt{quality\_layers}$=[100/q]$, i.e.\ a nominal
+        compression ratio $r=100/q$ ($100{:}1$, $50{:}1$, $33{:}1$, $25{:}1$, $20{:}1$, $16.7{:}1$).
+        Because the images are 8-bit RGB, the nominal rate is $24/r$~bpp, so the six settings
+        span $0.24$--$1.44$~bpp. This is the only family whose rate is controlled directly.
+  \item \textbf{WebP} --- Pillow \texttt{quality}$=q$, again $q\in\{1,\dots,6\}$
+        ($0.13$--$0.19$~bpp).
+  \item \textbf{AVIF} --- Pillow \texttt{quality}$=q$. Only four distinct points appear in
+        $0.048$--$0.067$~bpp: \texttt{quality=1} and \texttt{quality=2} give byte-identical
+        payloads, as do \texttt{quality=4} and \texttt{quality=5}. This reproduces the
+        quantiser plateau already observed on Kodak and means AVIF contributes 4, not 6,
+        independent RD points.
+  \item \bmshj{} and \mbt{} --- CompressAI \texttt{image\_models[name](quality=q,
+        pretrained=True)} with $q\in\{1,\dots,6\}$ of the eight published quality points.
+        Only the two narrowest width classes are used, and they are entered at different
+        indices: \bmshj{} keeps $(N,M)=(128,192)$ up to $q=5$ and switches to $(192,320)$ at
+        $q=6$, whereas \mbt{} switches already at $q=5$. The encode time doubles exactly at
+        those two points (Table~\ref{tab:aggregate}), which is the empirical confirmation of
+        the width change.
+        Bitrate is derived from the entropy-coded strings returned by \texttt{compress()},
+        i.e.\ a real bitstream, not from the model's internal rate estimate.
+\end{itemize}
+
+\subsection{Quality metrics}
+PSNR is computed on the 8-bit reconstruction,
+\begin{equation}
+\text{PSNR} = 20 \log_{10}\!\left(\frac{255}{\sqrt{\text{MSE}}}\right)\ \text{dB},
+\end{equation}
+which is the conventional definition and the one used by the classical codecs' literature; a
+perfect reconstruction would be reported as $+\infty$. MS-SSIM \cite{wang2003} uses the
+five-scale weighting of \texttt{pytorch\_msssim} with \texttt{data\_range}$=1$ and is skipped
+with an explicit note when the minimum image dimension is below 160 (no CLIC image is
+affected). LPIPS \cite{zhang2018} uses the AlexNet backbone on inputs mapped to $[-1,1]$.
+MS-SSIM and LPIPS are anti-correlated with distortion, so lower LPIPS is better in every table
+of this report. Metric failures are recorded in a \texttt{metric\_notes} column and never
+silently replaced by zeros.
+
+\subsection{Bitrate matching protocol}
+\label{sec:matching}
+Two comparisons are reported, because the M1 protocol (a $\pm 1\%$ matching rule) and the
+achieved grids disagree:
+
+\paragraph{(i) Matched-bitrate interpolation.}
+For a target rate $T$, each codec's measured RD points are sorted by bpp and the point
+$\text{PSNR}(T)$ is obtained by linear interpolation in $\log(\text{bpp})$ between the two
+bracketing points,
+\begin{equation}
+\text{PSNR}(T) = P_0 + \frac{\log T - \log b_0}{\log b_1 - \log b_0}\,(P_1 - P_0),
+\qquad b_0 \le T \le b_1 .
+\end{equation}
+Logarithmic interpolation is used because RD curves are approximately linear in
+$\log(\text{bpp})$ over these short intervals. Interpolation is refused (cell \texttt{--})
+when $T$ lies outside $[0.999\,b_{\min},\,1.001\,b_{\max}]$; no extrapolation is ever
+performed. Operating points whose mean rates differ by less than $0.2\%$ in $\log$-space are
+merged first, so the JPEG quality 1/2 plateau and the AVIF 1/2 and 4/5 plateaus do not
+create degenerate interpolation intervals. All six codecs share the same quality grid
+($q=1,\dots,6$), so the interpolation is a fair re-sampling of \emph{measured} points.
+
+\paragraph{(ii) Explicit mismatch reporting.}
+Because interpolation hides how far each grid is from a target, every comparison at a nominal
+bitrate is accompanied by the achieved mean rate and a relative mismatch
+\begin{equation}
+\varepsilon = \frac{\overline{\text{bpp}}_{\text{codec}} - \overline{\text{bpp}}_{\text{ref}}}
+{\overline{\text{bpp}}_{\text{ref}}},
+\end{equation}
+computed against the JPEG\,2000 reference. For the anchor of Section~\ref{sec:results} this
+gives $\varepsilon=+2.46\%$ (\bmshj) and $+1.01\%$ (\mbt). Both learned configurations therefore
+miss the $\pm1\%$ tolerance --- \mbt{} only by six thousandths of a percentage point, \bmshj{} by
+a factor of $2.5$. This honesty matters because an unmatched comparison of $0.4915$~bpp against
+$0.4797$~bpp systematically flatters the codec with the higher rate, and the learned advantage
+should be read as `$+3.7$~dB at $+2.5\%$ rate'. The $\pm1\%$ rule can only be met by a codec with
+continuous rate control (JPEG\,2000), which is precisely why Milestone 3 must drive the classical
+encoders to a target rate instead of to a target quality.
+
+\paragraph{Anchor.} In addition to the interpolated targets, we use a common anchor: for each
+codec, the measured operating point whose mean bpp is closest to $0.48$~bpp, a rate inside
+the overlapping region of the JPEG\,2000 and learned grids. This yields the three point
+comparison of Table~\ref{tab:anchor}, which is the basis of the per-image analysis in
+Section~\ref{sec:perimage}.
+
+\subsection{Timing protocol}
+Each setting performs one excluded warm-up encode/decode, then $n=2$ measured repetitions;
+the reported encode and decode times are arithmetic means of those repetitions, so the
+measurement includes Python-level overhead, buffer allocation and, for the learned models, the
+entropy-coding loops. Model construction and weight loading are timed separately
+(\texttt{model\_load\_time\_s}) and excluded from encode time, which makes the learned numbers
+comparable to a codec that is already resident in memory. Timings come from a shared
+GitHub-hosted \texttt{windows-latest} runner (Windows Server, \texttt{Windows-10-10.0.20348-SP0},
+CPU only, no GPU). Absolute values are therefore indicative, and the ratios between families
+are the quantity we interpret. They are not predictions for a laptop, a workstation or a GPU
+deployment, and $n=2$ is a lower bound imposed by the six-hour hosted-runner budget, not a
+statistically sufficient sample.
+
+\subsection{Verification and reproducibility}
+Every run ends with a validation gate that recomputes the expected number of rows
+(\#images $\times$ \#settings $\times$ \#codec families), checks that every row has
+\texttt{status=ok} and that no bpp/PSNR value is empty, and fails the workflow otherwise. The
+CLIC run therefore cannot be reported unless it contains exactly $41\times36=1\,476$
+successful rows, which is what we observe. \texttt{run\_metadata.json} records Python, Pillow,
+NumPy, PyTorch, CompressAI versions, device, CUDA availability, quality grid, codec list,
+repetition count and the definitions of payload bitrate and timing. CompressAI's native
+entropy-coder extensions are compiled from source into a wheel on the runner and cached, so
+the learned bitstreams are produced by the same code on every repetition. The analysis script
+re-reads the raw CSV (never the aggregates) and regenerates all tables and figures, which is
+why the numbers in this report can be re-derived by re-running one command.
+
+Known asymmetries, accepted and documented: (i) classical bpp includes container headers,
+learned bpp counts payload strings only, a difference of a few tens of bytes and thus below
+$10^{-4}$~bpp for these image sizes; (ii) the learned models see edge-padded input, which
+slightly changes the content at the right/bottom border but not the metric region; (iii) the
+learned models are the \texttt{quality}$\in\{1,\dots,6\}$ subset of eight published points, so
+neither family is evaluated at its maximum quality in this run.
+
+\section{Results: CLIC 2021 professional validation}
+\label{sec:results}
+
+\subsection{Integrity of the analysed data}
+The analysed artefact is the CSV of workflow run \texttt{46642782116} (commit
+\texttt{eaca65c}): 1\,476 rows, 41 images, 36 rows per image, all with
+\texttt{status=ok}, and no missing bpp, PSNR, MS-SSIM or LPIPS value (MS-SSIM is defined for
+all 41 images because the smallest dimension is 384~px). The environment metadata confirms
+Python 3.11.9, PyTorch 2.2.2+cpu, NumPy 1.26.4, Pillow 11.3.0, CompressAI 1.2.4 and
+\texttt{device=cpu}. Every number in this section is computed from that file by
+\texttt{analyze\_clic.py}; the per-image records are printed in
+Appendix~\ref{app:perimage} so that each aggregate can be checked cell by cell.
+
+\subsection{Aggregate rate--distortion behaviour}
+Table~\ref{tab:aggregate} lists the four classical codecs (24 rows) and the two learned codecs
+(12 rows) with mean bpp, mean PSNR, mean MS-SSIM, mean LPIPS and mean encode/decode times over
+the 41 images.
+
+{\footnotesize
+\begin{longtable}{@{}llrrrrrr@{}}
+\caption{Aggregate measurements on the 41 CLIC 2021 professional-validation images (mean over
+images). Times are milliseconds per image on the hosted Windows CPU runner, one warm-up
+excluded and two measured repetitions.}
+\label{tab:aggregate}\\
+\toprule
+Codec & Setting & bpp & PSNR (dB) & MS-SSIM & LPIPS & Enc (ms) & Dec (ms)\\
+\midrule
+\endfirsthead
+\toprule
+Codec & Setting & bpp & PSNR (dB) & MS-SSIM & LPIPS & Enc (ms) & Dec (ms)\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\input{build/tab_aggregate.tex}
+\end{longtable}
+}
+
+Four observations follow directly from the table.
+
+\begin{enumerate}
+  \item \textbf{The grids occupy disjoint rate bands.} JPEG runs $0.0759$--$0.1332$~bpp,
+        WebP $0.1294$--$0.1871$~bpp, AVIF $0.0484$--$0.0670$~bpp, JPEG\,2000
+        $0.2398$--$1.4397$~bpp and the learned models $0.09$--$0.71$~bpp. Only the learned
+        models and JPEG\,2000 span a rate region wide enough to be compared over a
+        meaningful range at these quality settings; the three other codecs probe only the
+        very-low-rate end.
+  \item \textbf{At equal or lower rate, the learned codecs are far above JPEG and WebP.}
+        \bmshj{} quality 1 reaches $29.49$~dB (MS-SSIM $0.936$) at $0.1064$~bpp, i.e.\
+        $+3.6$~dB over JPEG at its best grid point ($25.89$~dB at $0.1332$~bpp) while using
+        $20\%$ fewer bits. Where WebP and the learned models overlap ($0.15$~bpp),
+        Table~\ref{tab:matched} gives WebP $29.31$~dB against \mbt{} $31.39$~dB
+        ($+2.1$~dB) and \bmshj{} $30.76$~dB. AVIF is the strongest classical codec at very
+        low rate ($25.87$~dB at $0.0484$~bpp), but the learned grids do not extend below
+        $0.093$~bpp, so AVIF can only be compared with the nearest point above it, where
+        \bmshj{} quality 1 is $+3.6$~dB higher at roughly twice the rate.
+  \item \textbf{JPEG\,2000 is rate-controlled and therefore predictable.} Its payload is
+        exactly $24/r$ bits per pixel ($0.4797$~bpp at $50{:}1$, $1.4397$~bpp at $16.67{:}1$;
+        the small deviations come from file headers) and its encode time is essentially
+        constant at $\approx 520$~ms across all six ratios, while decode time grows from
+        $58$~ms to $104$~ms with the rate. This is the family we use as the reference for
+        matched-rate comparisons, because the achieved rate needs no correction.
+  \item \textbf{Quality-index plateaus are a property of the encoders, not of the images.}
+        AVIF returns byte-identical payloads for qualities 1/2 and 4/5 on all 41 images, and
+        JPEG 1/2 are near-duplicates ($0.07\%$ in rate, $0.001$~dB). Reporting six AVIF
+        numbers would therefore be misleading; we report four distinct points and flag the
+        plateaus.
+\end{enumerate}
+
+\subsection{Rate--distortion curves}
+Figures~\ref{fig:rdpsnr} and~\ref{fig:rdmsssim} show the same data as curves, with mean PSNR
+and mean MS-SSIM against \emph{measured} bitrate on a logarithmic axis. The vertical ordering
+is unambiguous over the entire $0.24$--$0.68$~bpp overlap: \mbt{} lies above \bmshj{}, which
+lies above JPEG\,2000 by $3.4$--$4.0$~dB. At the low-rate end, the learned curves
+continue below $0.24$~bpp and remain above every classical codec at the same rate, whereas
+the classical curves are short and steep.
+
+\begin{figure}[H]
+\centering
+\input{build/rd_psnr_plot.tex}
+\caption{Mean PSNR against measured bitrate on the 41 CLIC images (logarithmic bitrate axis).
+Each marker is one operating point averaged over all images. Coincident markers at identical
+rates (AVIF qualities 1/2 and 4/5, JPEG 1/2) are drawn on top of each other.}
+\label{fig:rdpsnr}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\input{build/rd_msssim_plot.tex}
+\caption{Mean MS-SSIM against measured bitrate for the same operating points. The ordering of
+codecs is the same as in Fig.~\ref{fig:rdpsnr}, but the gaps compress at high rates because
+MS-SSIM saturates near $0.99$.}
+\label{fig:rdmsssim}
+\end{figure}
+
+\subsection{Per-image variability: mean values are not the whole story}
+\label{sec:variability}
+Table~\ref{tab:variability} repeats the aggregate table as mean $\pm$ standard deviation over
+the 41 images. The standard deviations are large and their structure is informative.
+
+{\footnotesize
+\begin{longtable}{@{}llrrrr@{}}
+\caption{Mean $\pm$ standard deviation over the 41 CLIC images. Low bitrate spread with high
+PSNR spread (JPEG\,2000) and high bitrate spread with low PSNR spread (the learned codecs)
+encode two different rate-allocation strategies.}
+\label{tab:variability}\\
+\toprule
+Codec & Setting & bpp & PSNR (dB) & MS-SSIM & LPIPS\\
+\midrule
+\endfirsthead
+\toprule
+Codec & Setting & bpp & PSNR (dB) & MS-SSIM & LPIPS\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\input{build/tab_variability.tex}
+\end{longtable}
+}
+
+\begin{itemize}
+  \item \textbf{JPEG\,2000 fixes the rate and pays in quality.} At $50{:}1$ the bitrate is
+        $0.4797 \pm 0.0004$~bpp for every image, while PSNR is $31.99 \pm 5.34$~dB
+        (MS-SSIM $0.949 \pm 0.035$). Across the six ratios the PSNR spread stays between
+        $5.0$ and $5.4$~dB. The rate is under control; the quality is a lottery on content.
+  \item \textbf{The learned codecs do the opposite.} At \bmshj{} quality 5 the rate is
+        $0.4915 \pm 0.2928$~bpp (coefficient of variation $60\%$) while PSNR is
+        $35.65 \pm 2.58$~dB; \mbt{} quality 5 gives $0.4845 \pm 0.3235$~bpp and
+        $35.97 \pm 2.34$~dB. The model spends bits where the content needs them and keeps the
+        quality roughly constant, which is exactly what a rate--distortion-optimised
+        network is trained to do --- but it also means that a \emph{fixed quality index} is
+        not a fixed bitrate, and that any comparison at a nominal `quality' is invalid.
+  \item \textbf{The classical quality-only codecs sit in between}, with bitrate coefficient of
+        variation $41\%$ (JPEG quality 6), $58\%$ (WebP quality 6) and $67\%$ (AVIF quality 6)
+        and PSNR spread of $1.8$--$2.8$~dB.
+\end{itemize}
+
+Consequently, all comparisons in the next two subsections are made on \emph{measured} bpp, and
+the per-image tables (Appendix~\ref{app:perimage}) are reported so that the aggregate behaviour
+can be traced back to individual images. This is also the main correction to the M1 protocol,
+which compared codecs at a nominal quality level.
+
+\subsection{Comparison at matched bitrates}
+\label{sec:matched}
+Table~\ref{tab:matched} applies the interpolation rule of Section~\ref{sec:matching} at seven
+targets. Cells marked \texttt{--} mean that the target lies outside the codec's measured range
+and that no extrapolation was performed.
+
+\begin{table}[H]
+\centering
+\caption{Interpolated mean PSNR (dB) at seven target bitrates on the CLIC images. Bold: best
+codec at that rate. \texttt{--}: not evaluable because the target is outside the measured rate
+range of that codec (no extrapolation).}
+\label{tab:matched}
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Codec & \input{build/tab_matched_header.tex}\\
+\midrule
+\input{build/tab_matched.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+Only 17 of the 42 cells are defined, which is itself a result: at the quality levels shipped by
+Pillow, JPEG covers only $0.10$~bpp, WebP only $0.15$~bpp and AVIF only $0.06$~bpp, while
+JPEG\,2000 covers $0.25$--$0.70$~bpp and \bmshj{} covers $0.15$--$0.70$~bpp. \mbt{} spans
+$0.10$--$0.68$~bpp and therefore misses the $0.70$~bpp target by $0.02$~bpp. Reading the table
+by column:
+
+\begin{itemize}
+  \item $0.06$~bpp: only AVIF is defined ($26.85$~dB). Neither learned model reaches this rate
+        on average, so the lowest-rate region of this dataset is covered by AVIF alone.
+  \item $0.10$~bpp: \mbt{} $29.99$~dB against JPEG $24.02$~dB. Both values are estimates at
+        exactly $0.10$~bpp, but JPEG's bracket ($0.0984$--$0.1155$~bpp) is much shorter than
+        \mbt{}'s ($0.0933$--$0.1448$~bpp), so the learned value relies on a longer
+        linearisation and should be treated as the less certain of the two.
+  \item $0.15$~bpp: \mbt{} $31.39$~dB, \bmshj{} $30.76$~dB, WebP $29.31$~dB. The learned
+        advantage over the strongest classical codec at this rate is $+2.1$~dB.
+  \item $0.25$--$0.50$~bpp: the learned models lead JPEG\,2000 by $+3.4$, $+3.6$ and
+        $+4.0$~dB ($0.25$: $33.27$ vs $29.88$; $0.35$: $34.59$ vs $30.97$;
+        $0.50$: $36.12$ vs $32.14$).
+  \item $0.70$~bpp: only \bmshj{} ($37.44$~dB) and JPEG\,2000 ($33.36$~dB) are defined;
+        the $+4.1$~dB gap persists at the top of the range.
+\end{itemize}
+
+Two cautions apply. First, interpolation between two bracketing points of a coarse grid is a
+local linearisation, and the measured slopes in $\log(\text{bpp})$ increase with rate for both
+families (e.g.\ JPEG\,2000: $3.2 \to 3.6 \to 4.0 \to 4.2 \to 4.5$~dB per log-unit). The
+interpolated PSNR therefore tends to slightly \emph{over}estimate the true curve at interior
+targets, most strongly for \mbt{} at $0.10$~bpp where the bracket is widest. Because the bias
+has the same sign for every codec, the ranking is unaffected, but the interpolated values
+should be read as approximations, not as measurements. Second, the interpolation is performed
+on the \emph{mean} RD points, so it answers ``what is the average PSNR of a codec at rate
+$T$'' and not ``what is the per-image gain at $T$''; the per-image question is answered at the
+anchor below.
+
+\subsection{Anchor comparison at approximately \texorpdfstring{$0.48$}{0.48} bpp}
+\label{sec:anchor}
+Table~\ref{tab:anchor} fixes the comparison at the nearest measured point to $0.48$~bpp for
+each family. Three of the six families have a point there; JPEG, WebP and AVIF cannot reach
+this rate at all with the shipped grids, and their $0.13$, $0.19$ and $0.07$~bpp points are
+included only to document what they cover.
+
+\begin{table}[H]
+\centering
+\caption{Anchor operating points near $0.48$~bpp. $\varepsilon$ is the relative bitrate
+mismatch against JPEG\,2000; $\Delta$PSNR is relative to JPEG\,2000.}
+\label{tab:anchor}
+\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+Codec & Setting & bpp & $\varepsilon$ & PSNR (dB) & MS-SSIM & LPIPS & $\Delta$PSNR\\
+\midrule
+JPEG\,2000 & \texttt{ratio=50.00} & 0.4797 & $0$ & 31.99 & 0.9493 & 0.2640 & ---\\
+\bmshj & \texttt{quality=5} & 0.4915 & $+2.46\%$ & 35.65 & 0.9834 & 0.1625 & $+3.66$\\
+\mbt & \texttt{quality=5} & 0.4845 & $+1.01\%$ & 35.97 & 0.9830 & 0.1640 & $+3.98$\\
+\midrule
+WebP & \texttt{quality=6} & 0.1871 & $-61.0\%$ & 30.03 & 0.9374 & 0.2989 & $-1.96$\\
+JPEG & \texttt{quality=6} & 0.1332 & $-72.2\%$ & 25.89 & 0.8540 & 0.4965 & $-6.09$\\
+AVIF & \texttt{quality=6} & 0.0670 & $-86.0\%$ & 27.32 & 0.8901 & 0.4488 & $-4.67$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+At this anchor the learned models deliver $+3.66$~dB (\bmshj) and $+3.98$~dB (\mbt) PSNR over
+\jtwok{}, with a rate penalty of $2.46\%$ and $1.01\%$ respectively. All three metrics agree on
+the direction: MS-SSIM rises from $0.9493$ to $0.9834$/$0.9830$ and LPIPS falls from $0.2640$ to
+$0.1625$/$0.1640$, i.e.\ a $38\%$ reduction of the learned perceptual distance. Note that the two
+learned models are not ranked identically by all metrics: \mbt{} is $0.32$~dB better in PSNR,
+\bmshj{} is marginally better in LPIPS ($0.1625$ vs $0.1640$), and \bmshj{} has the higher
+MS-SSIM ($0.9834$ vs $0.9830$).
+
+\subsection{Per-image analysis}
+\label{sec:perimage}
+A mean gain of $+4$~dB says nothing about consistency. Table~\ref{tab:wins} therefore compares
+each image's learned reconstruction with the \jtwok{} reconstruction of the same image at the
+anchor settings.
+
+\begin{table}[H]
+\centering
+\caption{Per-image PSNR difference against JPEG\,2000 at the anchor settings (41 images).
+``Best'' counts how often a codec has the highest PSNR of all six at its own anchor point.}
+\label{tab:wins}
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Codec & mean $\Delta$ & min $\Delta$ & max $\Delta$ & images better & images worse\\
+\midrule
+\bmshj & $+3.66$ & $-1.67$ & $+11.04$ & 35 & 6\\
+\mbt & $+3.98$ & $-1.40$ & $+12.09$ & 35 & 6\\
+\midrule
+\multicolumn{6}{@{}l}{Best PSNR at the anchor: \mbt{} 29/41, \bmshj{} 6/41, JPEG\,2000 6/41, JPEG/WebP/AVIF 0/41}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The learned codecs win on 35 of 41 images and lose on six, and the losses are not noise: every
+one of the six is an image on which the learned encoder chose a very low rate. For \mbt{} the
+six losses are \texttt{jason-briscoe-149782} ($-1.40$~dB), \texttt{roberto-nickson-48063} ($-0.80$),
+\texttt{kazuend-28556} ($-0.72$), \texttt{sergey-zolkin-21232} ($-0.44$),
+\texttt{alberto-montalesi-176097} ($-0.41$) and \texttt{nomao-saeki-33553} ($-0.23$). On these
+images the model spent only $0.129$--$0.183$~bpp, i.e.\ between $27\%$ and $38\%$ of the
+$0.4797$~bpp that rate-controlled \jtwok{} used, and it still came within $1.4$~dB of it --- which
+is a statement about the steepness of the RD curve at low rate, not about a failure of the model.
+The converse does not hold, which is why the rate alone is not a predictor: two further images
+fall below $0.21$~bpp with \bmshj{} ($8$ in total) and four with \mbt{} ($10$ in total) and still
+win, so the safe statement is that no image at or above $0.21$~bpp loses.
+The largest gains occur on the other extreme: \texttt{vita-vilcina-3055} ($+12.09$~dB),
+\texttt{paul-itkin-46101} ($+11.26$) and \texttt{alexander-shustov-73} ($+9.00$), images for
+which \jtwok{} at $0.48$~bpp is visibly inadequate.
+
+\subsection{Computational cost}
+\label{sec:cost}
+Table~\ref{tab:cost} converts the timings of the anchor points into ratios against JPEG, which
+is the cheapest codec here.
+
+\begin{table}[H]
+\centering
+\caption{Encode/decode cost at the anchor settings (41 CLIC images, 2.23~Mpx mean, hosted
+Windows CPU runner, mean of two measured repetitions after one excluded warm-up).}
+\label{tab:cost}
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Codec (setting) & Encode (ms) & Decode (ms) & $\times$JPEG encode & $\times$JPEG decode\\
+\midrule
+JPEG (\texttt{quality=6}) & 9.48 & 5.90 & $1.0$ & $1.0$\\
+AVIF (\texttt{quality=6}) & 134.85 & 25.64 & $14.2$ & $4.3$\\
+WebP (\texttt{quality=6}) & 257.71 & 29.94 & $27.2$ & $5.1$\\
+JPEG\,2000 (\texttt{ratio=50.00}) & 521.10 & 68.03 & $55.0$ & $11.5$\\
+\bmshj (\texttt{quality=5}) & 3\,694.94 & 4\,384.05 & $390$ & $743$\\
+\mbt (\texttt{quality=5}) & 7\,884.06 & 8\,621.31 & $832$ & $1\,461$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Three properties of these timings deserve comment. (i) The learned models are
+$390$--$832\times$ more expensive to encode and $743$--$1\,461\times$ more expensive to decode
+than JPEG on CPU, and they decode \emph{slower} than they encode, because the autoregressive
+context model makes entropy decoding sequential, whereas encoding can be done in a single
+parallelisable pass. (ii) Within a size class the learned encode time is almost independent of
+the quality index ($3\,679$--$3\,695$~ms for \bmshj{} qualities 1--5), which is expected because
+the architecture dominates the cost; the doubling at \bmshj{} quality 6 and \mbt{} quality 5 is
+caused by the wider networks $(N,M)=(192,320)$ used by the published quality grids, and it is a
+$2\times$ cost increase for $+1.8$~dB (\bmshj, $q\,5\to q\,6$) or $+1.6$~dB (\mbt,
+$q\,4\to q\,5$). (iii) JPEG\,2000 encode time is flat at
+$\approx 520$~ms across all six compression ratios while its decode time grows monotonically
+from $58$ to $104$~ms, so its cost is essentially independent of the chosen rate.
+
+Whether a $+4$~dB gain justifies a $400$--$800\times$ CPU cost is an application decision, but
+the numbers make the trade-off explicit instead of implicit: on this hardware, one
+2.2~Mpx image costs about $9$~ms with JPEG and about $4$--$9$~s with a learned codec.
+
+\subsection{Cross-dataset consistency check (Kodak)}
+\label{sec:kodak}
+The same runner and the same protocol were applied to the 24 Kodak images
+($768\times512$ or $512\times768$, 0.39~Mpx). At an equal quality index Kodak runs at a higher
+rate than CLIC --- $1.23\times$ for JPEG ($0.1642$ vs $0.1332$~bpp) and $1.36\times$ for the
+learned models ($0.4784$ vs $0.3505$~bpp at $q=4$) --- so the same $0.48$-bpp anchor falls on
+quality 4 instead of quality 5 (Table~\ref{tab:kodak}).
+
+\begin{table}[H]
+\centering
+\caption{Kodak cross-check from the verified run (864/864 rows \texttt{ok}). $\varepsilon$ and
+$\Delta$PSNR are relative to JPEG\,2000 at $50{:}1$.}
+\label{tab:kodak}
+\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+Codec & Setting & bpp & $\varepsilon$ & PSNR (dB) & Encode (s) & Decode (s)\\
+\midrule
+JPEG & \texttt{quality=6} & 0.1642 & $-65.7\%$ & 24.70 & 0.00163 & 0.00196\\
+WebP & \texttt{quality=6} & 0.2475 & $-48.3\%$ & 28.51 & 0.04694 & 0.00758\\
+AVIF & \texttt{quality=6} & 0.0719 & $-85.0\%$ & 25.63 & 0.04756 & 0.00684\\
+JPEG\,2000 & \texttt{ratio=50.00} & 0.4791 & $0$ & 28.44 & 0.12907 & 0.01320\\
+\bmshj & \texttt{quality=4} & 0.4784 & $-0.15\%$ & 32.83 & 0.35266 & 0.42925\\
+\mbt & \texttt{quality=4} & 0.4606 & $-3.86\%$ & 32.94 & 0.37244 & 0.44903\\
+\midrule
+\multicolumn{7}{@{}l}{\bmshj{} $+4.39$~dB at $\varepsilon=-0.15\%$; \mbt{} $+4.50$~dB at $\varepsilon=-3.86\%$}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The Kodak values are quoted from the verified hosted-runner run
+\href{https://github.com/OmarSamehMahmoud/Rate-Distortion-Benchmarking-Suite/actions/runs/46312415848}{46312415848}
+(commit \texttt{ec71de7}, 24 images $\times$ 6 families $\times$ 6 settings, all 864 rows
+\texttt{ok}), which is documented in \texttt{reports/m2\_progress.md} together with the artifact
+links. The copy of \texttt{results/kodak/benchmark\_results.csv} that is committed to the
+repository comes from an earlier local rerun in which CompressAI was not installed: its 288
+learned rows carry \texttt{status=error} and a \texttt{ModuleNotFoundError} note, and it is
+therefore not the source of this table. The runner used for the CLIC results treats a missing
+CompressAI as a fatal error for exactly that reason.
+
+\section{Discussion}
+
+\subsection{What the benchmark establishes}
+\begin{enumerate}
+  \item \textbf{Rate--distortion.} On 41 professional images, at $0.48$--$0.49$~bpp measured,
+        \bmshj{} and \mbt{} reach $35.65$~dB and $35.97$~dB mean PSNR, against $31.99$~dB for
+        JPEG\,2000 at $0.4797$~bpp, i.e.\ $+3.66$~dB and $+3.98$~dB. Expressed as a rate saving
+        at iso-quality: JPEG\,2000 would need $1.232$~bpp ($2.57\times$) to reach $35.65$~dB and
+        $1.322$~bpp ($2.76\times$) to reach $35.97$~dB, both inside its own measured grid, so
+        the number is an interpolation and not an extrapolation. The advantage survives on an
+        independent dataset (+$4.39$ and $+4.50$~dB on Kodak) and in all three metrics
+        (PSNR, MS-SSIM, LPIPS).
+  \item \textbf{Consistency.} The learned models win on 35 of 41 images, and the six exceptions
+        are fully explained by their own much lower rate on those images
+        ($0.129$--$0.205$~bpp versus the fixed $0.4797$~bpp of the reference). There is no image
+        on which a learned codec loses at an equal or higher rate.
+  \item \textbf{Cost.} The gain is not free: $390$--$832\times$ encoder cost and
+        $743$--$1\,461\times$ decoder cost relative to JPEG, and the decoder is slower than the
+        encoder because entropy decoding is sequential in the autoregressive models. Reporting
+        RD alone would misrepresent the result, which is why every table in this report carries
+        both times.
+  \item \textbf{Protocol.} The $\pm1\%$ bitrate-matching rule of M1 is not achievable with the
+        quality-only classical grids: the best available points are $+2.46\%$ and $+1.01\%$ away
+        from the reference, and 25 of the 42 matched-bitrate cells are outside the measured
+        ranges. Rate control, not quality matching, has to become the core of the protocol.
+  \item \textbf{Rate allocation.} At a fixed quality index the learned rate varies by factors of
+        $8.2$ (\bmshj) and $10.5$ (\mbt) across images, while JPEG\,2000's rate is constant to
+        within $0.3\%$ and its PSNR has a standard deviation of $5.3$~dB. Any benchmark that
+        compares codecs at a nominal quality level is therefore comparing different tasks, not
+        different codecs.
+\end{enumerate}
+
+The conclusion is dataset-independent: the learned gain is $+4.4$/$+4.5$~dB on Kodak against
+$+3.7$/$+4.0$~dB on CLIC. On Kodak the learned models even operate at or below the reference
+rate ($\varepsilon\le 0$), so the gain cannot be a rate artefact there. The absolute rates do
+differ: at the same quality index Kodak needs $1.2$--$1.4\times$ the bitrate of CLIC, which is
+why the anchor setting moves from $q=5$ (CLIC) to $q=4$ (Kodak) and why the quality index must
+never be used as an equivalence relation between datasets.
+
+\subsection{Interpretation against the M1 expectations}
+M1 predicted that learned codecs would win in RD terms and lose in complexity, and that the
+comparison must be rate-matched. Both predictions are confirmed, but two expectations were
+falsified by the data. First, M1 planned to compare all six codecs over a common
+$0.1$--$1.0$~bpp band; with the shipped quality grids this is impossible, because JPEG, WebP
+and AVIF cannot exceed $0.19$~bpp. Second, M1 assumed that a single anchor rate would be enough
+to compare two learned models with \jtwok{}; the per-image analysis shows that a single anchor
+hides an $8.2$--$10.5\times$ rate dispersion, so per-image rate matching must be added.
+
+This is the single most important methodological finding of M2: \textbf{a fixed-quality-index
+comparison mixes rate differences of up to $10.5\times$ with quality differences of up to
+$12$~dB}. A fair per-image comparison requires rate control on both sides, i.e.\ either a
+learned model conditioned on a target rate or a bisection over the quality index per image.
+The per-image tables in Appendix~\ref{app:perimage} give the bpp and PSNR of all six codecs for
+all 41 images, so the reader can verify both the wins and the losses directly.
+
+\subsection{Threats to validity}
+\begin{itemize}
+  \item \textbf{Single run, single machine.} All numbers come from one hosted Windows CPU runner
+        with $n=2$ measured repetitions. Absolute timings are indicative of that environment;
+        the codec ratios are stable because the differences are two to three orders of
+        magnitude, but no statistical uncertainty is reported for time.
+  \item \textbf{Payload accounting.} Learned bitrate counts entropy-coded strings only, while
+        classical bitrate counts whole files including headers. The bias is below
+        $10^{-4}$~bpp at these sizes and always in favour of the classical codecs, so the
+        reported learned advantage is, if anything, slightly understated.
+  \item \textbf{Quality grid coverage.} Only quality indices 1--6 of the eight published
+        CompressAI points are used, and the classical grids were not tuned to hit target rates.
+        A $0.05$--$1.0$~bpp comparison with all eight learned points and rate-controlled
+        classical encoders is M3 work.
+  \item \textbf{Metric scope.} PSNR, MS-SSIM and LPIPS are computed on 8-bit RGB with a fixed
+        LPIPS backbone (AlexNet). No human study is involved, so ``perceptual quality'' here
+        means LPIPS, not subjective preference; LPIPS values are comparable between codecs but
+        not interpretable as a percentage.
+  \item \textbf{Dataset scope.} The CLIC validation images are professional photographs, mostly
+        about 2.2~Mpx. Screen content, medical, satellite and synthetic imagery are outside this
+        study, and the learned models were trained on natural photographs, which is a mild
+        advantage for them on this dataset.
+\end{itemize}
+
+\section{Limitations}
+The harness measures one image at a time, in-process, without multithreading; it does not
+measure GPU inference, batch throughput, memory footprint or power. The learned bitrates are for
+the pretrained CompressAI checkpoints only, with no fine-tuning, quantisation or pruning, so the
+reported cost is that of the reference implementation, not of an optimised deployment. Quality
+indices were not optimised per image, and the classical encoders were not driven to a target
+rate, which limits the number of rate-matched comparisons to the ones in
+Table~\ref{tab:matched}. Finally, timings were obtained on a shared cloud runner whose CPU model
+is not documented; they should be reproduced on fixed hardware with at least ten repetitions
+before being quoted as performance figures.
+
+\section{Conclusion and next steps}
+Milestone 2 delivered a working, self-verifying benchmark that compares four classical and two
+learned image codecs on three datasets, with 3\,780 of 3\,780 rows validated and every number in
+this report regenerated from the raw per-image CSV. On the 41 CLIC 2021 professional-validation
+images the learned codecs reach $35.65$~dB (\bmshj) and $35.97$~dB (\mbt) at
+$0.48$--$0.49$~bpp, against $31.99$~dB for rate-controlled JPEG\,2000 at $0.4797$~bpp:
+$+3.66$~dB and $+3.98$~dB, equivalent to JPEG\,2000 needing $2.6$--$2.8\times$ more bits for the
+same PSNR, at $390$--$832\times$ the encoding and $743$--$1\,461\times$ the decoding cost on CPU.
+The same effect is reproduced on Kodak ($+4.39$/$+4.50$~dB) and in MS-SSIM and LPIPS.
+
+The benchmark also showed that the M1 protocol needs two changes before its numbers can support
+final claims. First, the classical quality grids do not cover the rate range of the learned
+models, so only 17 of 42 matched-bitrate cells are evaluable; classical encoders must be driven
+to target rates (JPEG\,2000 already is, JPEG/WebP/AVIF must be bisected). Second, the learned
+models allocate bits adaptively, with an $8.2$--$10.5\times$ per-image rate spread at a fixed
+quality index, so per-image rate matching is mandatory and the six apparent losses of the learned
+codecs are rate differences, not quality failures.
+
+Milestone 3 will therefore: (i) add target-rate control for every classical codec and extend the
+learned grids to all eight published quality points; (ii) rerun on documented hardware with at
+least ten repetitions to separate machine from codec effects; (iii) report per-image
+matched-rate gains with confidence intervals instead of dataset means; and (iv) complete the
+Tecnick analysis, which is ingested and verified but not yet analysed in this report.
+
+\appendix
+
+\section{Image inventory}
+\label{app:inventory}
+The 41 CLIC 2021 professional-validation images, sorted by resolution (descending), in
+Table~\ref{tab:inventory}. The CLIC file naming convention is \texttt{<author>-<id>.png}, so
+author and identifier are listed separately. ``Mpx'' is megapixels.
+
+{\footnotesize
+\begin{longtable}{@{}rllrrr@{}}
+\caption{Inventory of the analysed CLIC images.}
+\label{tab:inventory}\\
+\toprule
+\# & Author & ID & Width & Height & Mpx\\
+\midrule
+\endfirsthead
+\toprule
+\# & Author & ID & Width & Height & Mpx\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\input{build/tab_inventory.tex}
+\end{longtable}
+}
+
+\section{Per-image bitrate at the anchor settings}
+\label{app:perimage}
+Measured bpp of each codec at its anchor operating point (JPEG \texttt{quality=6},
+JPEG\,2000 \texttt{ratio=50.00}, WebP \texttt{quality=6}, AVIF \texttt{quality=6},
+\bmshj{} \texttt{quality=5}, \mbt{} \texttt{quality=5}), in Table~\ref{tab:perimagebpp}.
+Rows are ordered by resolution and share the numbering of Table~\ref{tab:inventory}.
+
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}rllrrrrrr@{}}
+\caption{Per-image measured bitrate (bpp) at the anchor settings.}
+\label{tab:perimagebpp}\\
+\toprule
+\# & Author & JPEG & JPEG\,2000 & WebP & AVIF & \bmshj & \mbt\\
+\midrule
+\endfirsthead
+\toprule
+\# & Author & JPEG & JPEG\,2000 & WebP & AVIF & \bmshj & \mbt\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\input{build/tab_per_image_bpp.tex}
+\end{longtable}
+}
+
+\section{Per-image PSNR at the anchor settings}
+\label{app:perimagepsnr}
+Measured PSNR (dB) for the same rows, in Table~\ref{tab:perimagepsnr}. Together with
+Table~\ref{tab:perimagebpp} this gives the full per-image evidence behind the aggregate table;
+the reproduction recipe for both is in Appendix~\ref{app:repro}.
+
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}rllrrrrrr@{}}
+\caption{Per-image PSNR (dB) at the anchor settings.}
+\label{tab:perimagepsnr}\\
+\toprule
+\# & Author & JPEG & JPEG\,2000 & WebP & AVIF & \bmshj & \mbt\\
+\midrule
+\endfirsthead
+\toprule
+\# & Author & JPEG & JPEG\,2000 & WebP & AVIF & \bmshj & \mbt\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\input{build/tab_per_image_psnr.tex}
+\end{longtable}
+}
+
+\section{Reproduction}
+\label{app:repro}
+\begin{verbatim}
+# 1. environment (Windows CPU, Python 3.11)
+python -m venv .venv-m2
+.venv-m2\Scripts\pip install -r requirements-m2.txt    # torch 2.2.2+cpu, numpy, Pillow, lpips, ...
+# CompressAI 1.2.4 is installed from the wheel built by
+# .github/workflows/compressai-windows-wheel.yml
+
+# 2. benchmark (per dataset; 36 operating points per image)
+python m2_benchmark.py --dataset <images-dir> ^
+    --output results\clic2021_valid --device cpu --repetitions 2
+
+# 3. validation gate (exact row count, status, non-empty bpp/PSNR)
+python validate_results.py clic2021_valid 41
+
+# 4. regenerate every table and figure in this report
+python report\analysis\analyze_clic.py    # report\build\*.tex + summary.json
+\end{verbatim}
+
+Step~3 is the gate of the workflow: it requires exactly $41\times36=1\,476$ rows, rejects any
+row whose \texttt{status} is not \texttt{ok}, and rejects empty bpp/PSNR; the same script was
+applied to Kodak ($24\times36$) and Tecnick ($40\times36$). The analysis script uses the Python
+standard library only (no pandas) and writes the LaTeX fragments that are \verb|\input| into
+this document, which is why the report cannot drift away from the data: any rerun of step~4
+overwrites the tables that were used to typeset it.
+
+The CI job (\texttt{compressai-windows-wheel.yml}) performs the following steps for
+reproducibility: it pins PyTorch 2.2.2+cpu and torchvision 0.17.2 from the PyTorch CPU index,
+clones CompressAI at tag \texttt{v1.2.4}, patches \texttt{setup.py} to use MSVC flags
+(\texttt{/std:c++17 /O2}) instead of \texttt{-std=c++17}, builds the wheel with
+\texttt{pip wheel --no-deps --no-build-isolation}, verifies that \texttt{compressai.\_CXX} and
+\texttt{compressai.ans} import and that both model names exist in
+\texttt{compressai.zoo.image\_models}, and runs a real \texttt{compress}/\texttt{decompress}
+round trip with a non-empty payload before any dataset is touched. The datasets are pulled from
+the Hugging Face mirror \texttt{SCU-VIP-Lab/compression-eval-datasets}
+(\texttt{kodak}, \texttt{tecnick}, \texttt{clic2021\_valid}) with an image-count assertion
+(24/40/41) before encoding, and the benchmark is executed with \texttt{OMP\_NUM\_THREADS=1} and
+\texttt{MKL\_NUM\_THREADS=1} to keep the single-image timings stable. Artifacts (raw CSV,
+aggregates, metadata, plot and wheel) are retained for 30 days; the CLIC artifact is
+\texttt{e30-m2-clic2021-validation-benchmark}.
+
+\begin{thebibliography}{99}
+\small
+\bibitem{balle2018}
+J.~Ballé, D.~Minnen, S.~Singh, S.~J. Hwang, and L.~Theis,
+\newblock ``Variational image compression with a scale hyperprior,''
+\newblock in \emph{Int. Conf. on Learning Representations (ICLR)}, 2018.
+
+\bibitem{minnen2018}
+D.~Minnen, J.~Ballé, and G.~Toderici,
+\newblock ``Joint autoregressive and hierarchical priors for learned image compression,''
+\newblock in \emph{Advances in Neural Information Processing Systems (NeurIPS)}, 2018.
+
+\bibitem{begaint2020}
+J.~Bégaint, F.~Racapé, S.~Feltman, and A.~Pushparaja,
+\newblock ``CompressAI: a PyTorch library and evaluation platform for end-to-end compression
+research,'' \newblock \emph{arXiv:2011.03029}, 2020.
+
+\bibitem{zhang2018}
+R.~Zhang, P.~Isola, A.~A. Efros, E.~Shechtman, and O.~Wang,
+\newblock ``The unreasonable effectiveness of deep features as a perceptual metric,''
+\newblock in \emph{IEEE Conf. on Computer Vision and Pattern Recognition (CVPR)}, 2018.
+
+\bibitem{wang2003}
+Z.~Wang, E.~P. Simoncelli, and A.~C. Bovik,
+\newblock ``Multiscale structural similarity for image quality assessment,''
+\newblock in \emph{Asilomar Conf. on Signals, Systems and Computers}, 2003.
+
+\bibitem{minnen2023}
+D.~Minnen and N.~Johnston,
+\newblock ``Advancing the rate-distortion-computation frontier for neural image compression,''
+\newblock in \emph{IEEE Int. Conf. on Image Processing (ICIP)}, 2023.
+
+\bibitem{taubman2002}
+D.~S. Taubman and M.~W. Marcellin,
+\newblock \emph{JPEG2000: Image Compression Fundamentals, Standards and Practice},
+\newblock Kluwer Academic Publishers, 2002.
+
+\bibitem{webp}
+Google,
+\newblock ``WebP: an image format for the Web --- compression techniques,''
+\newblock Google Developers documentation, 2010--2024.
+
+\bibitem{avif}
+Alliance for Open Media,
+\newblock ``AV1 Image File Format (AVIF), version 1.0,'' 2022.
+
+\bibitem{clic2021}
+Workshop and Challenge on Learned Image Compression (CLIC),
+\newblock ``CLIC 2021 professional validation set,'' 2021.
+
+\bibitem{kodak}
+Eastman Kodak Company,
+\newblock ``Kodak PhotoCD image set (\texttt{kodim01}--\texttt{kodim24}),'' 1991.
+
+\bibitem{m1}
+O.~S. Mahmoud, D.~J. Dawoud, and A.~R. Saeed,
+\newblock ``Rate--Distortion Benchmarking Suite: project proposal and literature review,''
+\newblock E30 Milestone 1 report, Digital Image Processing, October 2026.
+
+\bibitem{m2progress}
+O.~S. Mahmoud, D.~J. Dawoud, and A.~R. Saeed,
+\newblock ``E30 Milestone 2 progress report,'' repository document, November 2026,
+\newblock \url{https://github.com/OmarSamehMahmoud/Rate-Distortion-Benchmarking-Suite}.
+\end{thebibliography}
+
+\end{document}

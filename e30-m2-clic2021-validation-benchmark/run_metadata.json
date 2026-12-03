@@ -1,0 +1,36 @@
+{
+  "python": "3.11.9",
+  "platform": "Windows-10-10.0.20348-SP0",
+  "pillow": "11.3.0",
+  "numpy": "1.26.4",
+  "torch": "2.2.2+cpu",
+  "compressai": "1.2.4",
+  "device": "cpu",
+  "cuda_available": false,
+  "image_count": 41,
+  "qualities": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "classical_codecs": [
+    "JPEG",
+    "JPEG2000",
+    "WEBP",
+    "AVIF"
+  ],
+  "learned_models": [
+    "bmshj2018-hyperprior",
+    "mbt2018-mean"
+  ],
+  "repetitions": 2,
+  "timing": "One warm-up excluded; mean of repeated encode/decode timings for both codec families; model loading separate.",
+  "learned_bpp": "Actual CompressAI entropy-coded strings; payload-only, external container/header overhead excluded.",
+  "status_counts": {
+    "ok": 1476
+  },
+  "rate_distortion_plot": "rate_distortion_psnr.png"
+}
