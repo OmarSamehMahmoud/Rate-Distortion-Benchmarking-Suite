@@ -1,0 +1,65 @@
+{
+  "milestone": "M3",
+  "protocol": "rate-matched",
+  "git_revision": "31cee80",
+  "python": "3.11.9",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "processor": "Intel64 Family 6 Model 142 Stepping 10, GenuineIntel",
+  "cpu_count": 8,
+  "threads": 1,
+  "seed": 0,
+  "pillow": "12.3.0",
+  "numpy": "1.26.4",
+  "torch": "2.13.0+cpu",
+  "compressai": null,
+  "pytorch_msssim": "installed",
+  "lpips": "installed",
+  "device": "cpu",
+  "cuda_available": false,
+  "image_count": 2,
+  "targets_bpp": [
+    0.15,
+    0.25
+  ],
+  "tolerance": 0.01,
+  "max_probes": 12,
+  "qualities": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "repetitions": 2,
+  "classical_codecs": [
+    "JPEG",
+    "JPEG2000",
+    "WEBP",
+    "AVIF"
+  ],
+  "learned_models": [],
+  "rate_control": {
+    "JPEG": "fractional quality 1-100 via libjpeg table scaling, 4:2:0 chroma",
+    "JPEG2000": "target compression ratio, multiplicative refinement",
+    "WEBP": "integer quality 0-100 lattice",
+    "AVIF": "integer quality 0-100 lattice",
+    "learned": "fixed native quality lattice (no rate control without retraining)"
+  },
+  "timing": "One excluded warm-up; mean of --repetitions encode and decode measurements; model loading timed separately.",
+  "learned_bpp": "Actual CompressAI entropy-coded strings; payload only, container overhead excluded.",
+  "status_counts": {
+    "ok": 16
+  },
+  "rows_written": 16,
+  "rate_distortion_plot": null,
+  "rate_tolerance": {
+    "rows": 16,
+    "within_tolerance": 12,
+    "mean_epsilon_pct": 1.928880479600695,
+    "max_epsilon_pct": 10.942925347222225
+  },
+  "elapsed_s": 33.8
+}
