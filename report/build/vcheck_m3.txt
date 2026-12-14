@@ -1,0 +1,96 @@
+==============================================================================
+M3 rate-controlled Kodak run
+==============================================================================
+rows=864 ok=864 images=24 targets=[0.15, 0.25, 0.35, 0.5, 0.75]
+status counts: {'ok': 864}
+rate-controlled rows=480 learned rows=384
+
+-- rate control per codec and target --
+codec          T   n  mean bpp  mean|eps|  max|eps|  within  bounds  probes
+JPEG        0.15  24    0.1504       0.82      8.11      23       1     8.0
+JPEG        0.25  24    0.2501       0.40      0.98      24       0     9.0
+JPEG        0.35  24    0.3501       0.43      0.97      24       0     8.8
+JPEG        0.50  24    0.5000       0.53      0.98      24       0     8.5
+JPEG        0.75  24    0.7504       0.38      0.89      24       0     8.9
+JPEG2000    0.15  24    0.1499       0.32      1.44      22       0     2.0
+JPEG2000    0.25  24    0.2495       0.26      0.93      24       0     1.0
+JPEG2000    0.35  24    0.3493       0.23      0.72      24       0     1.0
+JPEG2000    0.50  24    0.4993       0.20      0.71      24       0     1.0
+JPEG2000    0.75  24    0.7490       0.14      0.43      24       0     1.0
+WEBP        0.15  24    0.1559       8.52     50.93       6       3     9.8
+WEBP        0.25  24    0.2432       3.37     22.77      11       0    10.2
+WEBP        0.35  24    0.3518       0.80      3.35      19       0     9.4
+WEBP        0.50  24    0.4990       0.78      1.78      14       0    10.2
+WEBP        0.75  24    0.7522       0.79      2.39      18       0     9.7
+AVIF        0.15  24    0.1505       2.01      6.34       9       0    10.8
+AVIF        0.25  24    0.2484       1.81      5.50       5       0    11.4
+AVIF        0.35  24    0.3500       1.92      4.47       8       0    11.0
+AVIF        0.50  24    0.5024       1.95      6.14       7       0    11.1
+AVIF        0.75  24    0.7466       1.45      3.54       8       0    11.0
+
+-- |epsilon| distribution per codec (all rate-controlled rows) --
+codec      rows   <0.1    <1    <5   >=5  within%     max
+JPEG        120     19   100     0     1     99.2    8.11
+JPEG2000    120     45    73     2     0     98.3    1.44
+WEBP        120     11    57    39    13     56.7   50.93
+AVIF        120      1    36    80     3     30.8    6.34
+all codecs: within1%=342/480 mean|eps|=1.36%
+
+-- summary statistics of |epsilon| and signed rate deviation per codec --
+codec        n    mean  median     p90     max signed mean of achieved/T
+JPEG       120    0.51    0.43    0.91    8.11                     0.09%
+JPEG2000   120    0.23    0.13    0.59    1.44                    -0.14%
+WEBP       120    2.85    0.70    5.86   50.93                     0.37%
+AVIF       120    1.83    1.57    3.35    6.34                    -0.05%
+reference-curve extension rows merged: 336 (m3-kodak-j2k-highrate)
+
+-- mean PSNR at each target (rate-controlled measured, learned interpolated) --
+codec                       0.15      0.25      0.35      0.50      0.75      coverage
+JPEG                       24.67     26.91     28.38     29.88     31.6624/24/24/24/24
+JPEG2000                   25.33     26.56     27.48     28.58     30.0224/24/24/24/24
+WEBP                       27.34     28.89     30.27     31.79     33.7624/24/24/24/24
+AVIF                       28.08     29.79     31.13     32.69     34.6024/24/24/24/24
+bmshj2018-hyperprior       30.27     30.63     31.76     33.42     35.5517/23/24/24/24
+mbt2018-mean               30.76     30.98     32.14     33.83     35.9417/23/24/24/24
+
+-- paired delta PSNR (learned - JPEG2000) on common images --
+bmshj2018-hyperprior    0.15 pairs= 17 mean=+3.29 min=+1.45 max=+4.58 better=17 worse=0
+bmshj2018-hyperprior    0.25 pairs= 23 mean=+3.78 min=+2.03 max=+5.78 better=23 worse=0
+bmshj2018-hyperprior    0.35 pairs= 24 mean=+4.28 min=+2.45 max=+6.32 better=24 worse=0
+bmshj2018-hyperprior    0.50 pairs= 24 mean=+4.85 min=+2.86 max=+6.85 better=24 worse=0
+bmshj2018-hyperprior    0.75 pairs= 24 mean=+5.53 min=+3.52 max=+7.61 better=24 worse=0
+mbt2018-mean            0.15 pairs= 17 mean=+3.78 min=+1.94 max=+5.06 better=17 worse=0
+mbt2018-mean            0.25 pairs= 23 mean=+4.12 min=+2.48 max=+6.23 better=23 worse=0
+mbt2018-mean            0.35 pairs= 24 mean=+4.66 min=+2.94 max=+6.77 better=24 worse=0
+mbt2018-mean            0.50 pairs= 24 mean=+5.26 min=+3.38 max=+7.54 better=24 worse=0
+mbt2018-mean            0.75 pairs= 24 mean=+5.92 min=+4.00 max=+8.11 better=24 worse=0
+
+-- JPEG2000 rate needed for the learned PSNR, divided by the target --
+bmshj2018-hyperprior    0.15 n= 17 mean=3.10x median=3.28x min=2.06x max=3.72x
+bmshj2018-hyperprior    0.25 n= 23 mean=3.24x median=3.30x min=2.32x max=3.91x
+bmshj2018-hyperprior    0.35 n= 24 mean=3.24x median=3.30x min=2.42x max=3.87x
+bmshj2018-hyperprior    0.50 n= 24 mean=3.19x median=3.26x min=2.42x max=3.75x
+bmshj2018-hyperprior    0.75 n= 24 mean=3.09x median=3.11x min=2.44x max=3.62x
+mbt2018-mean            0.15 n= 17 mean=3.55x median=3.70x min=2.55x max=4.04x
+mbt2018-mean            0.25 n= 23 mean=3.53x median=3.68x min=2.71x max=4.11x
+mbt2018-mean            0.35 n= 24 mean=3.51x median=3.60x min=2.78x max=4.00x
+mbt2018-mean            0.50 n= 24 mean=3.44x median=3.53x min=2.75x max=3.91x
+mbt2018-mean            0.75 n= 24 mean=3.30x median=3.35x min=2.72x max=3.73x
+
+-- rate-control ablation: fixed grids, nearest point in log-rate, in-span cells --
+6-point grid: rows=576 settings per codec={'JPEG': 6, 'JPEG2000': 6, 'WEBP': 6, 'AVIF': 6}
+  JPEG       cells=116 outside=  4 within1%=  7 mean|eps|= 12.66 max|eps|= 36.92
+  JPEG2000   cells=120 outside=  0 within1%= 47 mean|eps|=  9.54 max|eps|= 17.21
+  WEBP       cells=117 outside=  3 within1%=  4 mean|eps|= 17.90 max|eps|= 81.15
+  AVIF       cells=118 outside=  2 within1%=  5 mean|eps|= 14.31 max|eps|= 35.48
+24-point grid: rows=2304 settings per codec={'JPEG': 24, 'JPEG2000': 24, 'WEBP': 24, 'AVIF': 24}
+  JPEG       cells=119 outside=  1 within1%= 20 mean|eps|=  6.81 max|eps|= 30.72
+  JPEG2000   cells=120 outside=  0 within1%= 10 mean|eps|=  3.29 max|eps|=  5.78
+  WEBP       cells=117 outside=  3 within1%= 20 mean|eps|=  6.42 max|eps|= 42.53
+  AVIF       cells=120 outside=  0 within1%= 21 mean|eps|=  3.63 max|eps|= 10.76
+
+-- rate control on the same images (reference for the ablation) --
+  JPEG       n=120 within1%=119 mean of per-cell mean|eps|=0.51%
+  JPEG2000   n=120 within1%=118 mean of per-cell mean|eps|=0.23%
+  WEBP       n=120 within1%= 68 mean of per-cell mean|eps|=2.85%
+  AVIF       n=120 within1%= 37 mean of per-cell mean|eps|=1.83%

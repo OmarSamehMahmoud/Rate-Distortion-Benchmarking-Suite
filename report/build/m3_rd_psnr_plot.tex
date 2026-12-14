@@ -1,0 +1,25 @@
+\begin{tikzpicture}
+\begin{axis}[
+  width=\linewidth, height=0.62\linewidth,
+  xmode=log, xmin=0.0991, xmax=1.9093,
+  ymin=24, ymax=42,
+  xlabel={Measured bitrate (bpp)}, ylabel={Mean PSNR (dB)},
+  grid=both, grid style={draw=gray!20},
+  legend pos=south east, legend cell align=left,
+  legend style={font=\footnotesize, fill=white, fill opacity=0.85, text opacity=1},
+  tick label style={font=\small}, label style={font=\small},
+]
+\addplot[color=black, mark=*, mark size=1.7pt, line width=0.9pt] coordinates {(0.1504,24.6693) (0.2501,26.9141) (0.3501,28.3791) (0.5000,29.8789) (0.7504,31.6593)};
+\addlegendentry{JPEG}
+\addplot[color=blue!70!black, mark=o, mark size=1.7pt, line width=0.9pt] coordinates {(0.1499,25.3278) (0.2495,26.5582) (0.3493,27.4802) (0.4993,28.5766) (0.7490,30.0194)};
+\addlegendentry{JPEG\,2000}
+\addplot[color=orange!85!black, mark=triangle*, mark size=1.7pt, line width=0.9pt] coordinates {(0.1559,27.3407) (0.2432,28.8850) (0.3518,30.2743) (0.4990,31.7892) (0.7522,33.7559)};
+\addlegendentry{WebP}
+\addplot[color=magenta!85!black, mark=diamond*, mark size=1.7pt, line width=0.9pt] coordinates {(0.1505,28.0756) (0.2484,29.7946) (0.3500,31.1263) (0.5024,32.6902) (0.7466,34.6036)};
+\addlegendentry{AVIF}
+\addplot[color=teal!80!black, mark=square*, mark size=1.7pt, line width=0.9pt] coordinates {(0.1313,27.5780) (0.2089,29.1916) (0.3199,30.9644) (0.4784,32.8267) (0.6687,34.5093) (0.9388,36.7164) (1.2592,38.5425) (1.6602,40.4934)};
+\addlegendentry{$\texttt{bmshj2018\text{-}hyperprior}$}
+\addplot[color=red!80!black, mark=star, mark size=1.7pt, line width=0.9pt] coordinates {(0.1239,27.6958) (0.1980,29.3535) (0.3072,31.1211) (0.4606,32.9388) (0.6617,34.9499) (0.9144,36.8831) (1.2342,38.7944) (1.6191,40.5689)};
+\addlegendentry{$\texttt{mbt2018\text{-}mean}$}
+\end{axis}
+\end{tikzpicture}

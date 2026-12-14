@@ -1,0 +1,205 @@
+==============================================================================
+CLIC 2021 professional validation
+==============================================================================
+rows=1476 images=41 codecs=6
+status counts: {'ok': 1476}
+empty fields: {'bpp': 0, 'psnr_db': 0, 'ms_ssim': 0, 'lpips': 0, 'encode_time_s': 0, 'decode_time_s': 0}
+metric_notes non-empty: 0
+total Mpx=91.45 mean Mpx=2.231
+distinct resolutions=28 smallest=512x384 largest=2048x1370
+resolution histogram: 2048x1365:12, 2048x1361:2, 2048x1366:2, 1145x1725:1, 1158x772:1, 1264x790:1
+
+-- per operating point (mean over 41 images) --
+codec                 setting                               bpp       sd    cv%    psnr     sd  msssim   lpips    enc ms    dec ms  load ms
+JPEG                  quality=1                          0.0759   0.0219   28.9   22.53   1.45  0.7571  0.6146      8.93      5.50      nan
+JPEG                  quality=2                          0.0760   0.0220   28.9   22.53   1.45  0.7571  0.6145      8.93      5.52      nan
+JPEG                  quality=3                          0.0831   0.0270   32.5   22.73   1.41  0.7671  0.5990      8.92      5.57      nan
+JPEG                  quality=4                          0.0984   0.0362   36.8   23.90   1.49  0.8021  0.5634      9.09      5.70      nan
+JPEG                  quality=5                          0.1155   0.0456   39.5   25.06   1.65  0.8331  0.5259      9.23      5.76      nan
+JPEG                  quality=6                          0.1332   0.0550   41.3   25.89   1.81  0.8540  0.4965      9.48      5.90      nan
+JPEG2000              target_compression_ratio=16.67     1.4397   0.0004    0.0   36.35   5.30  0.9792  0.1258    522.72    104.30      nan
+JPEG2000              target_compression_ratio=20.00     1.1995   0.0008    0.1   35.53   5.37  0.9751  0.1477    522.14     95.02      nan
+JPEG2000              target_compression_ratio=25.00     0.9597   0.0005    0.1   34.60   5.41  0.9698  0.1747    521.57     86.08      nan
+JPEG2000              target_compression_ratio=33.33     0.7197   0.0005    0.1   33.46   5.43  0.9621  0.2132    521.64     77.07      nan
+JPEG2000              target_compression_ratio=50.00     0.4797   0.0004    0.1   31.99   5.34  0.9493  0.2640    521.10     68.03      nan
+JPEG2000              target_compression_ratio=100.00    0.2398   0.0004    0.2   29.75   5.03  0.9212  0.3549    519.45     58.11      nan
+WEBP                  quality=1                          0.1294   0.0691   53.4   28.82   2.83  0.9166  0.3642    244.00     28.40      nan
+WEBP                  quality=2                          0.1447   0.0789   54.5   29.19   2.83  0.9239  0.3428    249.40     28.92      nan
+WEBP                  quality=3                          0.1575   0.0878   55.7   29.47   2.82  0.9286  0.3288    251.61     29.18      nan
+WEBP                  quality=4                          0.1686   0.0951   56.4   29.70   2.80  0.9324  0.3155    253.92     29.43      nan
+WEBP                  quality=5                          0.1783   0.1021   57.3   29.88   2.79  0.9352  0.3067    255.80     29.64      nan
+WEBP                  quality=6                          0.1871   0.1082   57.8   30.03   2.78  0.9374  0.2989    257.71     29.94      nan
+AVIF                  quality=1                          0.0484   0.0342   70.7   25.87   2.55  0.8543  0.5202    108.71     25.30      nan
+AVIF                  quality=2                          0.0484   0.0342   70.7   25.87   2.55  0.8543  0.5202    108.40     25.22      nan
+AVIF                  quality=3                          0.0551   0.0378   68.7   26.49   2.61  0.8704  0.4900    119.10     25.29      nan
+AVIF                  quality=4                          0.0609   0.0412   67.6   26.91   2.65  0.8814  0.4671    126.67     25.43      nan
+AVIF                  quality=5                          0.0609   0.0412   67.6   26.91   2.65  0.8814  0.4671    126.87     25.54      nan
+AVIF                  quality=6                          0.0670   0.0448   66.9   27.32   2.69  0.8901  0.4488    134.85     25.64      nan
+bmshj2018-hyperprior  quality=1                          0.1064   0.0506   47.6   29.49   2.89  0.9361  0.3461   3678.56   4373.79     31.4
+bmshj2018-hyperprior  quality=2                          0.1608   0.0856   53.2   31.02   2.90  0.9534  0.2934   3687.33   4379.08    797.8
+bmshj2018-hyperprior  quality=3                          0.2386   0.1390   58.3   32.61   2.85  0.9662  0.2472   3694.15   4385.66    859.4
+bmshj2018-hyperprior  quality=4                          0.3505   0.2158   61.6   34.24   2.69  0.9766  0.2042   3693.45   4386.81    756.8
+bmshj2018-hyperprior  quality=5                          0.4915   0.2928   59.6   35.65   2.58  0.9834  0.1625   3694.94   4384.05    746.2
+bmshj2018-hyperprior  quality=6                          0.7063   0.4239   60.0   37.49   2.15  0.9882  0.1298   7377.94   8143.37   1085.0
+mbt2018-mean          quality=1                          0.0933   0.0537   57.6   29.75   3.07  0.9365  0.3430   3866.48   4555.84     49.0
+mbt2018-mean          quality=2                          0.1448   0.0886   61.2   31.26   2.98  0.9543  0.2874   3864.14   4558.38    839.5
+mbt2018-mean          quality=3                          0.2210   0.1424   64.4   32.80   2.83  0.9672  0.2416   3872.75   4560.96    827.4
+mbt2018-mean          quality=4                          0.3293   0.2176   66.1   34.33   2.66  0.9766  0.1957   3876.50   4568.57    799.0
+mbt2018-mean          quality=5                          0.4845   0.3235   66.8   35.97   2.34  0.9830  0.1640   7884.06   8621.31   1306.1
+mbt2018-mean          quality=6                          0.6791   0.4345   64.0   37.60   2.11  0.9881  0.1279   7915.85   8637.88   1300.6
+
+-- anchor: nearest measured mean bpp to 0.48 per codec --
+reference JPEG2000 target_compression_ratio=50.00: bpp=0.4797 psnr=31.989 msssim=0.9493 lpips=0.2640 enc=521.10 dec=68.03
+JPEG                  quality=6             bpp=0.1332 eps=-72.23% psnr=25.894 dPSNR=-6.09 msssim=0.8540 lpips=0.4965 enc=9.48 dec=5.90
+JPEG2000              target_compression_ratio=50.00bpp=0.4797 eps=+0.00% psnr=31.989 dPSNR=+0.00 msssim=0.9493 lpips=0.2640 enc=521.10 dec=68.03
+WEBP                  quality=6             bpp=0.1871 eps=-60.99% psnr=30.030 dPSNR=-1.96 msssim=0.9374 lpips=0.2989 enc=257.71 dec=29.94
+AVIF                  quality=6             bpp=0.0670 eps=-86.04% psnr=27.317 dPSNR=-4.67 msssim=0.8901 lpips=0.4488 enc=134.85 dec=25.64
+bmshj2018-hyperprior  quality=5             bpp=0.4915 eps=+2.46% psnr=35.653 dPSNR=+3.66 msssim=0.9834 lpips=0.1625 enc=3694.94 dec=4384.05
+mbt2018-mean          quality=5             bpp=0.4845 eps=+1.01% psnr=35.970 dPSNR=+3.98 msssim=0.9830 lpips=0.1640 enc=7884.06 dec=8621.31
+
+-- LPIPS change at the anchor --
+bmshj2018-hyperprior: lpips 0.2640 -> 0.1625 = -38.5%
+mbt2018-mean: lpips 0.2640 -> 0.1640 = -37.9%
+
+-- per-image delta PSNR vs JPEG2000 anchor --
+bmshj2018-hyperprior: mean=+3.66 min=-1.67 max=+11.04 better=35 worse=6
+    worse: jason-briscoe-149782           dPSNR=-1.67 bpp=0.1715 (36% of reference)
+    worse: kazuend-28556                  dPSNR=-0.85 bpp=0.1550 (32% of reference)
+    worse: roberto-nickson-48063          dPSNR=-0.82 bpp=0.1930 (40% of reference)
+    worse: sergey-zolkin-21232            dPSNR=-0.57 bpp=0.1601 (33% of reference)
+    worse: alberto-montalesi-176097       dPSNR=-0.35 bpp=0.1921 (40% of reference)
+    worse: nomao-saeki-33553              dPSNR=-0.23 bpp=0.2048 (43% of reference)
+    losing-image bpp range: 0.1550..0.2048 (32%..43%)
+    biggest wins: vita-vilcina-3055 (+11.04), paul-itkin-46101 (+8.95), alexander-shustov-73 (+8.39)
+    rate dispersion at quality=5: 0.1550..1.2639 = 8.15x
+mbt2018-mean: mean=+3.98 min=-1.40 max=+12.09 better=35 worse=6
+    worse: jason-briscoe-149782           dPSNR=-1.40 bpp=0.1521 (32% of reference)
+    worse: roberto-nickson-48063          dPSNR=-0.80 bpp=0.1611 (34% of reference)
+    worse: kazuend-28556                  dPSNR=-0.72 bpp=0.1286 (27% of reference)
+    worse: sergey-zolkin-21232            dPSNR=-0.44 bpp=0.1357 (28% of reference)
+    worse: alberto-montalesi-176097       dPSNR=-0.41 bpp=0.1633 (34% of reference)
+    worse: nomao-saeki-33553              dPSNR=-0.23 bpp=0.1833 (38% of reference)
+    losing-image bpp range: 0.1286..0.1833 (27%..38%)
+    biggest wins: vita-vilcina-3055 (+12.09), paul-itkin-46101 (+11.26), alexander-shustov-73 (+9.00)
+    rate dispersion at quality=5: 0.1286..1.3509 = 10.51x
+best-PSNR-at-anchor counts: {'JPEG2000': 6, 'mbt2018-mean': 29, 'bmshj2018-hyperprior': 6}
+
+-- JPEG2000 rate control, log-slopes, and equivalent rate --
+    bpp=0.2398 psnr=29.75
+    bpp=0.4797 psnr=31.99
+    bpp=0.7197 psnr=33.46
+    bpp=0.9597 psnr=34.60
+    bpp=1.1995 psnr=35.53
+    bpp=1.4397 psnr=36.35
+    slope 0.2398->0.4797: 3.23 dB/log
+    slope 0.4797->0.7197: 3.63 dB/log
+    slope 0.7197->0.9597: 3.95 dB/log
+    slope 0.9597->1.1995: 4.17 dB/log
+    slope 1.1995->1.4397: 4.51 dB/log
+    encode ms 519.5..522.7   decode ms 58.1..104.3
+    JPEG2000 needs 1.232 bpp (2.57x) for bmshj2018-hyperprior anchor PSNR 35.65 dB
+    JPEG2000 needs 1.322 bpp (2.76x) for mbt2018-mean anchor PSNR 35.97 dB
+
+-- timing ratios vs JPEG quality=6 --
+JPEG q6: enc=9.48 ms dec=5.90 ms
+JPEG                  quality=6             enc=     9.48 ms (x     1) dec=     5.90 ms (x     1)
+JPEG2000              target_compression_ratio=50.00enc=   521.10 ms (x    55) dec=    68.03 ms (x    12)
+WEBP                  quality=6             enc=   257.71 ms (x    27) dec=    29.94 ms (x     5)
+AVIF                  quality=6             enc=   134.85 ms (x    14) dec=    25.64 ms (x     4)
+bmshj2018-hyperprior  quality=5             enc=  3694.94 ms (x   390) dec=  4384.05 ms (x   743)
+mbt2018-mean          quality=5             enc=  7884.06 ms (x   832) dec=  8621.31 ms (x  1461)
+
+-- learned encode / model-load time by quality index --
+bmshj2018-hyperprior  q=1 enc=   3678.6 ms  load=    31.4 ms  bpp=0.1064  psnr=29.49
+bmshj2018-hyperprior  q=2 enc=   3687.3 ms  load=   797.8 ms  bpp=0.1608  psnr=31.02
+bmshj2018-hyperprior  q=3 enc=   3694.2 ms  load=   859.4 ms  bpp=0.2386  psnr=32.61
+bmshj2018-hyperprior  q=4 enc=   3693.5 ms  load=   756.8 ms  bpp=0.3505  psnr=34.24
+bmshj2018-hyperprior  q=5 enc=   3694.9 ms  load=   746.2 ms  bpp=0.4915  psnr=35.65
+bmshj2018-hyperprior  q=6 enc=   7377.9 ms  load=  1085.0 ms  bpp=0.7063  psnr=37.49
+mbt2018-mean          q=1 enc=   3866.5 ms  load=    49.0 ms  bpp=0.0933  psnr=29.75
+mbt2018-mean          q=2 enc=   3864.1 ms  load=   839.5 ms  bpp=0.1448  psnr=31.26
+mbt2018-mean          q=3 enc=   3872.8 ms  load=   827.4 ms  bpp=0.2210  psnr=32.80
+mbt2018-mean          q=4 enc=   3876.5 ms  load=   799.0 ms  bpp=0.3293  psnr=34.33
+mbt2018-mean          q=5 enc=   7884.1 ms  load=  1306.1 ms  bpp=0.4845  psnr=35.97
+mbt2018-mean          q=6 enc=   7915.9 ms  load=  1300.6 ms  bpp=0.6791  psnr=37.60
+
+-- matched-bitrate interpolation --
+  T=0.06  JPEG:--  JPEG:--  WEBP:--  AVIF:26.85  bmsh:--  mbt2:--
+  T=0.10  JPEG:24.02  JPEG:--  WEBP:--  AVIF:--  bmsh:--  mbt2:29.99
+  T=0.15  JPEG:--  JPEG:--  WEBP:29.31  AVIF:--  bmsh:30.76  mbt2:31.39
+  T=0.25  JPEG:--  JPEG:29.88  WEBP:--  AVIF:--  bmsh:32.80  mbt2:33.27
+  T=0.35  JPEG:--  JPEG:30.97  WEBP:--  AVIF:--  bmsh:34.23  mbt2:34.59
+  T=0.50  JPEG:--  JPEG:32.14  WEBP:--  AVIF:--  bmsh:35.74  mbt2:36.12
+  T=0.70  JPEG:--  JPEG:33.36  WEBP:--  AVIF:--  bmsh:37.44  mbt2:--
+  defined cells = 17 of 42
+  rate range JPEG                  0.0759..0.1332
+  rate range JPEG2000              0.2398..1.4397
+  rate range WEBP                  0.1294..0.1871
+  rate range AVIF                  0.0484..0.0670
+  rate range bmshj2018-hyperprior  0.1064..0.7063
+  rate range mbt2018-mean          0.0933..0.6791
+
+==============================================================================
+KODAK cross-check
+==============================================================================
+rows=864 images=24 codecs=['AVIF', 'JPEG', 'JPEG2000', 'WEBP', 'bmshj2018-hyperprior', 'mbt2018-mean']
+status counts: {'ok': 576, 'error': 288}
+sizes: [(512, 768), (768, 512)]  Mpx=0.393
+metric_notes non-empty rows: 576
+settings per codec: AVIF=['quality=1', 'quality=2', 'quality=3', 'quality=4', 'quality=5', 'quality=6']; JPEG=['quality=1', 'quality=2', 'quality=3', 'quality=4', 'quality=5', 'quality=6']; JPEG2000=['quality=1', 'quality=2', 'quality=3', 'quality=4', 'quality=5', 'quality=6']; WEBP=['quality=1', 'quality=2', 'quality=3', 'quality=4', 'quality=5', 'quality=6']; bmshj2018-hyperprior=['quality=1', 'quality=2', 'quality=3', 'quality=4', 'quality=5', 'quality=6']; mbt2018-mean=['quality=1', 'quality=2', 'quality=3', 'quality=4', 'quality=5', 'quality=6']
+JPEG                  quality=1   bpp=0.0880 (sd 0.0213) psnr=21.48 enc=0.00368 s dec=0.00262 s
+JPEG                  quality=2   bpp=0.0881 (sd 0.0214) psnr=21.48 enc=0.00270 s dec=0.00240 s
+JPEG                  quality=3   bpp=0.0974 (sd 0.0268) psnr=21.68 enc=0.00282 s dec=0.00227 s
+JPEG                  quality=4   bpp=0.1179 (sd 0.0363) psnr=22.81 enc=0.00254 s dec=0.00224 s
+JPEG                  quality=5   bpp=0.1408 (sd 0.0464) psnr=23.85 enc=0.00273 s dec=0.00225 s
+JPEG                  quality=6   bpp=0.1642 (sd 0.0561) psnr=24.70 enc=0.00298 s dec=0.00231 s
+JPEG2000              quality=1   bpp=0.2393 (sd 0.0008) psnr=26.45 enc=0.21879 s dec=0.02069 s
+JPEG2000              quality=2   bpp=0.4791 (sd 0.0012) psnr=28.44 enc=0.20668 s dec=0.02547 s
+JPEG2000              quality=3   bpp=0.7187 (sd 0.0017) psnr=29.86 enc=0.20843 s dec=0.02848 s
+JPEG2000              quality=4   bpp=0.9590 (sd 0.0018) psnr=31.02 enc=0.20674 s dec=0.03085 s
+JPEG2000              quality=5   bpp=1.1984 (sd 0.0022) psnr=32.00 enc=0.20501 s dec=0.03445 s
+JPEG2000              quality=6   bpp=1.4388 (sd 0.0015) psnr=32.89 enc=0.20342 s dec=0.03879 s
+WEBP                  quality=1   bpp=0.1653 (sd 0.0816) psnr=27.18 enc=0.09427 s dec=0.01090 s
+WEBP                  quality=2   bpp=0.1869 (sd 0.0938) psnr=27.58 enc=0.09454 s dec=0.01193 s
+WEBP                  quality=3   bpp=0.2046 (sd 0.1045) psnr=27.87 enc=0.09609 s dec=0.01165 s
+WEBP                  quality=4   bpp=0.2209 (sd 0.1143) psnr=28.13 enc=0.09626 s dec=0.01161 s
+WEBP                  quality=5   bpp=0.2344 (sd 0.1223) psnr=28.33 enc=0.09529 s dec=0.01202 s
+WEBP                  quality=6   bpp=0.2475 (sd 0.1290) psnr=28.51 enc=0.09543 s dec=0.01137 s
+AVIF                  quality=1   bpp=0.0689 (sd 0.0193) psnr=25.61 enc=0.09969 s dec=0.01162 s
+AVIF                  quality=2   bpp=0.0689 (sd 0.0193) psnr=25.61 enc=0.09838 s dec=0.01228 s
+AVIF                  quality=3   bpp=0.0759 (sd 0.0198) psnr=25.84 enc=0.10425 s dec=0.01221 s
+AVIF                  quality=4   bpp=0.0759 (sd 0.0198) psnr=25.84 enc=0.10514 s dec=0.01245 s
+AVIF                  quality=5   bpp=0.0759 (sd 0.0198) psnr=25.84 enc=0.10516 s dec=0.01243 s
+AVIF                  quality=6   bpp=0.0850 (sd 0.0239) psnr=26.15 enc=0.11130 s dec=0.01301 s
+bmshj2018-hyperprior  quality=1   bpp=nan (sd nan) psnr=nan enc=nan s dec=nan s
+bmshj2018-hyperprior  quality=2   bpp=nan (sd nan) psnr=nan enc=nan s dec=nan s
+bmshj2018-hyperprior  quality=3   bpp=nan (sd nan) psnr=nan enc=nan s dec=nan s
+bmshj2018-hyperprior  quality=4   bpp=nan (sd nan) psnr=nan enc=nan s dec=nan s
+bmshj2018-hyperprior  quality=5   bpp=nan (sd nan) psnr=nan enc=nan s dec=nan s
+bmshj2018-hyperprior  quality=6   bpp=nan (sd nan) psnr=nan enc=nan s dec=nan s
+mbt2018-mean          quality=1   bpp=nan (sd nan) psnr=nan enc=nan s dec=nan s
+mbt2018-mean          quality=2   bpp=nan (sd nan) psnr=nan enc=nan s dec=nan s
+mbt2018-mean          quality=3   bpp=nan (sd nan) psnr=nan enc=nan s dec=nan s
+mbt2018-mean          quality=4   bpp=nan (sd nan) psnr=nan enc=nan s dec=nan s
+mbt2018-mean          quality=5   bpp=nan (sd nan) psnr=nan enc=nan s dec=nan s
+mbt2018-mean          quality=6   bpp=nan (sd nan) psnr=nan enc=nan s dec=nan s
+Kodak anchor for JPEG2000: quality=2 (closest to 0.48 bpp)
+JPEG                  quality=6   bpp=0.1642 eps=-65.73% psnr=24.70 dPSNR=-3.74 enc=0.00298 dec=0.00231
+WEBP                  quality=6   bpp=0.2475 eps=-48.34% psnr=28.51 dPSNR=+0.07 enc=0.09543 dec=0.01137
+AVIF                  quality=6   bpp=0.0850 eps=-82.25% psnr=26.15 dPSNR=-2.29 enc=0.11130 dec=0.01301
+bmshj2018-hyperprior  quality=1   bpp=nan eps=+nan% psnr=nan dPSNR=+nan enc=nan dec=nan
+mbt2018-mean          quality=1   bpp=nan eps=+nan% psnr=nan dPSNR=+nan enc=nan dec=nan
+
+-- learned rate at equal quality index: Kodak vs CLIC --
+bmshj2018-hyperprior  q=1 kodak=nan clic=0.1064 ratio=nanx
+bmshj2018-hyperprior  q=2 kodak=nan clic=0.1608 ratio=nanx
+bmshj2018-hyperprior  q=3 kodak=nan clic=0.2386 ratio=nanx
+bmshj2018-hyperprior  q=4 kodak=nan clic=0.3505 ratio=nanx
+bmshj2018-hyperprior  q=5 kodak=nan clic=0.4915 ratio=nanx
+bmshj2018-hyperprior  q=6 kodak=nan clic=0.7063 ratio=nanx
+mbt2018-mean          q=1 kodak=nan clic=0.0933 ratio=nanx
+mbt2018-mean          q=2 kodak=nan clic=0.1448 ratio=nanx
+mbt2018-mean          q=3 kodak=nan clic=0.2210 ratio=nanx
+mbt2018-mean          q=4 kodak=nan clic=0.3293 ratio=nanx
+mbt2018-mean          q=5 kodak=nan clic=0.4845 ratio=nanx
+mbt2018-mean          q=6 kodak=nan clic=0.6791 ratio=nanx

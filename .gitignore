@@ -1,6 +1,4 @@
-@"
-
-# Python virtual environments
+﻿# Python virtual environments
 .venv/
 .venv-*/
 venv/
@@ -15,4 +13,15 @@ __pycache__/
 # IDE
 .vscode/
 .idea/
-"@ | Add-Content .gitignore
+
+# LaTeX build artifacts (main.pdf and the build/ fragments are kept)
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+
+# LaTeX scratch documents used for isolation tests
+report/main_t.*
